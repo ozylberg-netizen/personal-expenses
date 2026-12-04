@@ -895,37 +895,25 @@
             </h2>
             <div class="insight-list" id="insightsList"></div>
 
-            <!-- Optional Google AI Studio (Gemini Free API) Panel -->
+            <!-- Secure Server-Side Gemini AI Panel (via Supabase Edge Function) -->
             <div id="aiPanel" class="ai-panel hidden">
               <div class="ai-box">
                 <div class="ai-box-head">
-                  <strong style="font-size:0.94rem;">✨ יועץ פיננסי מבוסס Google AI Studio (Gemini חינם)</strong>
-                  <button type="button" class="btn-link" id="toggleKeyConfigBtn" style="font-size:0.78rem;">🔑 הגדרת מפתח API</button>
+                  <strong style="font-size:0.94rem;">✨ יועץ פיננסי מבוסס Gemini AI (מאובטח בשרת Supabase)</strong>
+                  <span class="hint-inline" id="aiModelLabel">🔒 ללא מפתח בדפדפן</span>
                 </div>
 
-                <!-- Key Config -->
-                <div id="aiKeyConfigBox">
-                  <div class="row" style="align-items:center; gap:8px;">
-                    <input type="password" id="geminiApiKeyInput" class="input-ltr" dir="ltr" autocomplete="off" placeholder="הדבק מפתח Google AI Studio (AIza...)" style="flex:1; min-width:190px; padding:8px 10px; font-size:0.86rem;" />
-                    <button type="button" class="btn btn-sm" id="saveGeminiKeyBtn">שמור מפתח</button>
-                    <button type="button" class="btn btn-danger-ghost btn-sm hidden" id="removeGeminiKeyBtn" style="min-height:36px;">הסר</button>
-                  </div>
-                  <p class="ai-privacy-note">
-                    אין לך מפתח? אפשר ליצור בחינם (ללא כרטיס אשראי) ב־<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Google AI Studio</a>.
-                    המפתח נשמר בדפדפן שלך בלבד (לא נשמר בשרת או ב־Git). ל־Gemini נשלח סיכום מספרי אנונימי בלבד (ללא אימייל, מזהים או הערות פרטיות). לתשומת לבך: במסלול החינמי של Google AI Studio ייתכן שהפרומפטים ישמשו לשיפור השירות.
-                  </p>
-                </div>
-
-                <!-- AI Actions (shown when key exists) -->
-                <div id="aiActionsBox" class="hidden">
+                <div id="aiActionsBox">
                   <div class="row" style="align-items:center; gap:8px;">
                     <button type="button" class="btn-ai" id="runGeminiBtn">✨ הפק ניתוח עומק לחודש הנבחר</button>
-                    <span class="hint-inline" id="aiModelLabel"></span>
                   </div>
                   <form id="aiQuestionForm" class="ai-qa-row" novalidate>
                     <input type="text" id="aiQuestionInput" maxlength="240" placeholder="💬 שאל שאלה על ההוצאות (למשל: איפה הכי קל לחסוך ₪800 החודש?)" aria-label="שאל את היועץ הפיננסי" />
                     <button type="submit" class="btn btn-secondary btn-sm" id="askGeminiBtn">שאל</button>
                   </form>
+                  <p class="ai-privacy-note">
+                    🔒 מפתח ה־API שמור כ־Secret מוצפן בצד השרת של Supabase בלבד ואינו נחשף בדפדפן. לניתוח נשלח סיכום מספרי אנונימי בלבד (ללא אימייל או הערות פרטיות).
+                  </p>
                 </div>
 
                 <div id="aiResultBox" class="ai-results"></div>
@@ -3812,85 +3800,12 @@ END $$;`;
       showToast(`"${vendor}" נוסף להוצאות הקבועות! 🔁✅`, "success");
     });
 
-    // Optional Google AI Studio (Gemini Free API) Insights & Q&A
-    const GEMINI_KEY_STORAGE = "expenses_gemini_api_key_local";
-    const GEMINI_PREFERRED_MODELS = [
-      "gemini-3.8-flash",
-      "gemini-3.6-flash",
-      "gemini-4-hydrogen",
-      "gemini-3.5-flash-lite",
-      "gemini-3.1-flash-lite",
-      "gemini-2.5-flash",
-      "gemini-2.0-flash"
-    ];
-    let resolvedGeminiModel = null;
-
-    function getStoredGeminiKey() {
-      try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (_e) { return ""; }
-    }
-
-    function refreshAiPanelUi() {
-      const key = getStoredGeminiKey();
-      const keyBox = document.getElementById("aiKeyConfigBox");
-      const actBox = document.getElementById("aiActionsBox");
-      const removeBtn = document.getElementById("removeGeminiKeyBtn");
-      const keyInput = document.getElementById("geminiApiKeyInput");
-      const modelLabel = document.getElementById("aiModelLabel");
-      if (!keyBox || !actBox) return;
-      if (key) {
-        keyBox.classList.add("hidden");
-        actBox.classList.remove("hidden");
-        removeBtn.classList.remove("hidden");
-        keyInput.value = "";
-        modelLabel.textContent = resolvedGeminiModel ? `מודל פעיל: ${resolvedGeminiModel}` : "מוכן לניתוח (זיהוי מודל אוטומטי)";
-      } else {
-        keyBox.classList.remove("hidden");
-        actBox.classList.add("hidden");
-        removeBtn.classList.add("hidden");
-        modelLabel.textContent = "";
-      }
-    }
-
-    async function resolveGeminiModel(apiKey) {
-      if (resolvedGeminiModel) return resolvedGeminiModel;
+    // Secure Server-Side Gemini AI (via Supabase Edge Function "gemini-insights" — zero keys in browser)
+    function cleanupLegacyBrowserKeys() {
       try {
-        const cached = sessionStorage.getItem("expenses_gemini_model_cache");
-        if (cached) {
-          resolvedGeminiModel = cached;
-          return cached;
-        }
+        localStorage.removeItem("expenses_gemini_api_key_local");
+        sessionStorage.removeItem("expenses_gemini_model_cache");
       } catch (_e) {}
-
-      try {
-        const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
-          headers: { "x-goog-api-key": apiKey }
-        });
-        if (resp.ok) {
-          const json = await resp.json();
-          const available = (json.models || [])
-            .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
-            .map(m => String(m.name || "").replace(/^models\//, ""));
-
-          for (const pref of GEMINI_PREFERRED_MODELS) {
-            if (available.includes(pref)) {
-              resolvedGeminiModel = pref;
-              break;
-            }
-          }
-          if (!resolvedGeminiModel) {
-            resolvedGeminiModel = available.find(n => n.includes("flash") && !n.includes("thinking") && !n.includes("image") && !n.includes("audio"))
-              || available.find(n => n.includes("flash") || n.includes("hydrogen"))
-              || available[0]
-              || GEMINI_PREFERRED_MODELS[0];
-          }
-          try { sessionStorage.setItem("expenses_gemini_model_cache", resolvedGeminiModel); } catch (_e) {}
-          refreshAiPanelUi();
-          return resolvedGeminiModel;
-        }
-      } catch (_e) {}
-
-      resolvedGeminiModel = GEMINI_PREFERRED_MODELS[0];
-      return resolvedGeminiModel;
     }
 
     function buildAnonymizedFinancialSnapshot() {
@@ -3971,58 +3886,28 @@ END $$;`;
       };
     }
 
-    function translateGeminiError(status, message) {
-      const m = String(message || "").toLowerCase();
-      if (status === 400 || status === 401 || status === 403 || m.includes("api key")) {
-        return "מפתח ה-API לא תקין או חסר הרשאה. ודא שהעתקת מפתח תקין מ-Google AI Studio.";
+    async function invokeGeminiEdgeFunction(payload) {
+      if (!sb || !currentUser) {
+        throw new Error("יש להתחבר לחשבון לפני הפעלת ניתוח AI.");
       }
-      if (status === 429 || m.includes("quota") || m.includes("rate")) {
-        return "הגעת למכסת הבקשות החינמית לדקה ב-Google AI Studio. המתן כדקה ונסה שוב.";
-      }
-      if (status === 404) {
-        resolvedGeminiModel = null;
-        try { sessionStorage.removeItem("expenses_gemini_model_cache"); } catch (_e) {}
-        return "המודל שנבחר אינו זמין כרגע — לחץ שוב והמערכת תאתר אוטומטית מודל פעיל.";
-      }
-      if (status >= 500) {
-        return "שרתי Google AI Studio עמוסים כרגע. נסה שוב בעוד כמה שניות.";
-      }
-      return "לא ניתן היה לקבל תשובה מ-Gemini כרגע. בדוק חיבור לאינטרנט ונסה שוב.";
-    }
-
-    async function callGeminiApi(promptText, expectJson = false) {
-      const apiKey = getStoredGeminiKey();
-      if (!apiKey) throw new Error("לא הוגדר מפתח Google AI Studio.");
-      const model = await resolveGeminiModel(apiKey);
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-
-      const body = {
-        contents: [{ role: "user", parts: [{ text: promptText }] }],
-        generationConfig: {
-          temperature: 0.35,
-          maxOutputTokens: 1024
+      const { data, error } = await sb.functions.invoke("gemini-insights", { body: payload });
+      if (error) {
+        let serverMsg = "";
+        try {
+          if (error.context && typeof error.context.json === "function") {
+            const errBody = await error.context.json();
+            serverMsg = errBody?.error || "";
+          }
+        } catch (_e) {}
+        if (serverMsg) throw new Error(serverMsg);
+        const raw = String(error.message || "").toLowerCase();
+        if (raw.includes("failed to send") || raw.includes("404") || raw.includes("not found")) {
+          throw new Error("פונקציית השרת gemini-insights עדיין לא פורסה ב-Supabase Edge Functions. הדבק ופרוס אותה פעם אחת ב-Supabase Dashboard.");
         }
-      };
-      if (expectJson) {
-        body.generationConfig.responseMimeType = "application/json";
+        throw new Error("לא ניתן לתקשר עם שרת ה-AI כרגע. בדוק חיבור אינטרנט ושהפונקציה gemini-insights פרוסה.");
       }
-
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify(body)
-      });
-
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok) {
-        throw new Error(translateGeminiError(resp.status, data?.error?.message));
-      }
-      const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim() || "";
-      if (!text) throw new Error("התקבלה תשובה ריקה מהמודל. נסה שוב.");
-      return { text, model };
+      if (data?.error) throw new Error(data.error);
+      return data || {};
     }
 
     document.getElementById("toggleAiPanelBtn").addEventListener("click", () => {
@@ -4031,38 +3916,6 @@ END $$;`;
       const willShow = panel.classList.contains("hidden");
       panel.classList.toggle("hidden", !willShow);
       btn.setAttribute("aria-expanded", willShow ? "true" : "false");
-      refreshAiPanelUi();
-    });
-
-    document.getElementById("toggleKeyConfigBtn").addEventListener("click", () => {
-      document.getElementById("aiKeyConfigBox").classList.toggle("hidden");
-    });
-
-    document.getElementById("saveGeminiKeyBtn").addEventListener("click", () => {
-      const input = document.getElementById("geminiApiKeyInput");
-      const val = input.value.trim();
-      if (val.length < 15) {
-        input.focus();
-        return showToast("נא להדביק מפתח Google AI Studio תקין", "warn");
-      }
-      try {
-        localStorage.setItem(GEMINI_KEY_STORAGE, val);
-        resolvedGeminiModel = null;
-        sessionStorage.removeItem("expenses_gemini_model_cache");
-      } catch (_e) {}
-      refreshAiPanelUi();
-      showToast("מפתח Google AI Studio נשמר בדפדפן שלך! ✨", "success");
-    });
-
-    document.getElementById("removeGeminiKeyBtn").addEventListener("click", () => {
-      try {
-        localStorage.removeItem(GEMINI_KEY_STORAGE);
-        sessionStorage.removeItem("expenses_gemini_model_cache");
-      } catch (_e) {}
-      resolvedGeminiModel = null;
-      document.getElementById("aiResultBox").textContent = "";
-      refreshAiPanelUi();
-      showToast("מפתח ה-API הוסר מהדפדפן ✅", "success");
     });
 
     document.getElementById("runGeminiBtn").addEventListener("click", async () => {
@@ -4071,29 +3924,16 @@ END $$;`;
       const resBox = document.getElementById("aiResultBox");
       if (btn.disabled) return;
       btn.disabled = true;
-      btn.textContent = "⏳ מנתח עם Gemini...";
-      resBox.innerHTML = `<div class="empty">✨ שולח סיכום אנונימי ל-Gemini להפקת תובנות עומק...</div>`;
+      btn.textContent = "⏳ מנתח בשרת מאובטח...";
+      resBox.innerHTML = `<div class="empty">✨ שולח סיכום אנונימי דרך Supabase Edge Function לניתוח עומק...</div>`;
 
       try {
         const snapshot = buildAnonymizedFinancialSnapshot();
-        const prompt = `אתה יועץ כלכלת משפחה ישראלי חד, מעשי ותמציתי. כל הסכומים בשקלים (₪).
-נתח את סיכום ההוצאות האנונימי הבא והחזר JSON תקין בלבד (ללא טקסט מסביב) במבנה:
-{
-  "summary": "משפט סיכום אחד חד וברור על המצב החודשי",
-  "savingOpportunityMonthly": 500,
-  "insights": [
-    { "type": "danger|warn|good|tip", "title": "כותרת קצרה", "detail": "תובנה חדה ומעשית עם מספרים ב-₪" }
-  ],
-  "nextMonthPlan": "המלצת פעולה ממוקדת אחת קונקרטית לחודש הבא"
-}
-תן 4 תובנות מגוונות וקונקרטיות (אל תחזור על נתונים טריוויאליים בלי תובנה). התייחס לנתונים בלבד:
-${JSON.stringify(snapshot)}`;
+        const res = await invokeGeminiEdgeFunction({ mode: "analysis", snapshot });
+        const model = res.model || "Gemini";
+        document.getElementById("aiModelLabel").textContent = `🔒 שרת Supabase · ${model}`;
 
-        const { text, model } = await callGeminiApi(prompt, true);
-        const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-        let parsed = null;
-        try { parsed = JSON.parse(cleaned); } catch (_e) {}
-
+        const parsed = res.data;
         if (parsed && Array.isArray(parsed.insights)) {
           const validTypes = new Set(["danger", "warn", "good", "tip"]);
           const itemsHtml = parsed.insights.slice(0, 6).map(item => {
@@ -4105,16 +3945,16 @@ ${JSON.stringify(snapshot)}`;
             ${parsed.summary ? `<div class="insight-item"><strong>✨ סיכום AI:</strong> ${escapeHtml(parsed.summary)}</div>` : ""}
             ${itemsHtml}
             ${parsed.nextMonthPlan ? `<div class="insight-item good"><strong>🎯 תוכנית לחודש הבא:</strong> ${escapeHtml(parsed.nextMonthPlan)}${saveNum > 0 ? ` (פוטנציאל חיסכון משוער: <strong>${fmt(saveNum)}/חודש</strong>)` : ""}</div>` : ""}
-            <div class="ai-meta"><span>מודל: ${escapeHtml(model)}</span><span>עודכן: ${new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}</span></div>
+            <div class="ai-meta"><span>מודל: ${escapeHtml(model)} (צד שרת)</span><span>עודכן: ${new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}</span></div>
           `;
         } else {
           resBox.innerHTML = `
-            <div class="insight-item tip" style="white-space:pre-line;">${escapeHtml(text)}</div>
+            <div class="insight-item tip" style="white-space:pre-line;">${escapeHtml(res.text || "לא התקבלו תובנות.")}</div>
             <div class="ai-meta"><span>מודל: ${escapeHtml(model)}</span></div>
           `;
         }
       } catch (err) {
-        console.error("Gemini analysis error:", err);
+        console.error("Gemini Edge Function error:", err);
         resBox.innerHTML = `<div class="insight-item danger">${escapeHtml(err.message || "שגיאה בניתוח AI")}</div>`;
       } finally {
         btn.disabled = false;
@@ -4138,19 +3978,15 @@ ${JSON.stringify(snapshot)}`;
 
       try {
         const snapshot = buildAnonymizedFinancialSnapshot();
-        const prompt = `אתה יועץ כלכלת משפחה ישראלי. ענה בעברית ברורה, תמציתית ומעשית (עד 5 שורות או 4 נקודות קצרות) עם מספרים ב-₪ המבוססים אך ורק על הנתונים.
-שאלת המשתמש: "${q}"
-נתוני ההוצאות האנונימיים:
-${JSON.stringify(snapshot)}`;
-
-        const { text, model } = await callGeminiApi(prompt, false);
+        const res = await invokeGeminiEdgeFunction({ mode: "question", question: q, snapshot });
+        const model = res.model || "Gemini";
         const answerCard = document.createElement("div");
         answerCard.className = "insight-item tip";
         answerCard.style.whiteSpace = "pre-line";
-        answerCard.innerHTML = `<strong>💬 ${escapeHtml(q)}</strong>\n${escapeHtml(text)}`;
+        answerCard.innerHTML = `<strong>💬 ${escapeHtml(q)}</strong>\n${escapeHtml(res.text || "")}`;
         resBox.prepend(answerCard);
         input.value = "";
-        document.getElementById("aiModelLabel").textContent = `מודל פעיל: ${model}`;
+        document.getElementById("aiModelLabel").textContent = `🔒 שרת Supabase · ${model}`;
       } catch (err) {
         console.error("Gemini Q&A error:", err);
         showToast(err.message || "שגיאה בקבלת תשובה מ-Gemini", "error");
@@ -4288,7 +4124,7 @@ ${JSON.stringify(snapshot)}`;
       const loadingEl = document.getElementById("loadingScreen");
       document.getElementById("expDate").value = getLocalDateStr();
       populateCategorySelects();
-      refreshAiPanelUi();
+      cleanupLegacyBrowserKeys();
 
       if (SUPABASE_URL.includes("YOUR_SUPABASE") || SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) {
         loadingEl.classList.add("hidden");
