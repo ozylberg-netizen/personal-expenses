@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
   <title>עוקב הוצאות חכם + מסקנות (₪)</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' font-weight='bold' fill='%2338bdf8'%3E%E2%82%AA%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0" defer></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -58,7 +60,9 @@
       padding: 18px 20px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
       margin-bottom: 18px;
+      transition: border-color 0.2s;
     }
+    .card.editing { border-color: var(--primary); }
 
     .card h2 {
       margin: 0 0 14px;
@@ -69,6 +73,19 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .card-head h2 { margin: 0; }
+
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-group select { width: auto; padding: 8px 12px; font-size: 0.88rem; min-height: 40px; }
 
     .grid-2 {
       display: grid;
@@ -82,6 +99,9 @@
 
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
     .field { flex: 1; min-width: 130px; margin-bottom: 12px; }
+    .field-amount { max-width: 140px; }
+    .field-person { max-width: 140px; }
+    .field-submit { margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
 
     label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; }
 
@@ -93,10 +113,16 @@
       border-radius: 10px;
       padding: 9px 12px;
       font-size: 0.94rem;
-      outline: none;
     }
 
+    .input-ltr { direction: ltr; text-align: left; }
+
     input:focus, select:focus { border-color: var(--primary); }
+    input:focus-visible, select:focus-visible, .btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+      border-color: var(--primary);
+    }
 
     .btn {
       background: var(--primary);
@@ -113,15 +139,29 @@
       gap: 6px;
     }
     .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; pointer-events: none; }
     .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .btn-secondary:hover { background: #334155; }
-    .btn-success { background: #10b981; color: #022c22; }
+    .btn-edit-ghost {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 8px 12px;
+      min-height: 42px;
+      min-width: 42px;
+      justify-content: center;
+      font-size: 0.88rem;
+    }
+    .btn-edit-ghost:hover { background: rgba(56, 189, 248, 0.12); }
     .btn-danger-ghost {
       background: transparent;
       color: var(--danger);
       border: 1px solid rgba(248, 113, 113, 0.35);
-      padding: 6px 10px;
-      font-size: 0.84rem;
+      padding: 8px 12px;
+      min-height: 42px;
+      min-width: 42px;
+      justify-content: center;
+      font-size: 0.88rem;
     }
     .btn-danger-ghost:hover { background: rgba(248, 113, 113, 0.12); }
 
@@ -181,9 +221,26 @@
       flex-wrap: wrap;
     }
     .log-item.outlier { border-color: rgba(248, 113, 113, 0.5); }
-    .log-title { font-weight: 700; font-size: 0.98rem; }
-    .log-meta { color: var(--muted); font-size: 0.83rem; margin-top: 3px; }
-    .log-amount { font-weight: 800; font-size: 1.08rem; color: var(--warning); }
+    .log-main { flex: 1; min-width: 0; }
+    .log-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .log-meta {
+      color: var(--muted);
+      font-size: 0.83rem;
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .log-amount { font-weight: 800; font-size: 1.08rem; color: var(--warning); white-space: nowrap; }
+    .log-actions { display: flex; align-items: center; gap: 8px; }
 
     .badge {
       display: inline-block;
@@ -191,20 +248,48 @@
       border-radius: 999px;
       font-size: 0.75rem;
       font-weight: 700;
-      margin-right: 6px;
     }
     .badge-cat { background: rgba(56, 189, 248, 0.14); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-person { background: rgba(167, 139, 250, 0.16); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
     .badge-outlier { background: rgba(248, 113, 113, 0.16); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.4); }
     .badge-dup { background: rgba(251, 191, 36, 0.16); color: var(--warning); border: 1px solid rgba(251, 191, 36, 0.4); }
 
     .hidden { display: none !important; }
     .empty { color: var(--muted); text-align: center; padding: 18px; font-size: 0.92rem; }
 
+    .loading-box { text-align: center; padding: 36px 20px; }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-banner {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     .toast {
       position: fixed;
       bottom: 22px;
       left: 50%;
       transform: translateX(-50%);
+      max-width: calc(100vw - 32px);
+      text-align: center;
       background: #10b981;
       color: #022c22;
       font-weight: 700;
@@ -214,32 +299,57 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
+      z-index: 1000;
     }
+    .toast.toast-error { background: #ef4444; color: #ffffff; }
+    .toast.toast-warn { background: #f59e0b; color: #1c1917; }
     .toast.show { opacity: 1; }
+
+    @media (max-width: 640px) {
+      body { padding: 14px 10px 40px; }
+      .card { padding: 15px 14px; }
+      .field { min-width: 100%; }
+      .field-amount, .field-person { max-width: none; }
+      .field-submit { width: 100%; }
+      .field-submit .btn { flex: 1; justify-content: center; min-height: 44px; }
+      .header-actions { width: 100%; }
+      .header-actions select { flex: 1; min-height: 44px; }
+      .header-actions .btn { min-height: 44px; }
+      .filter-group { width: 100%; }
+      .filter-group select { flex: 1; min-width: 140px; min-height: 44px; }
+      .btn-edit-ghost, .btn-danger-ghost { min-height: 44px; min-width: 44px; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- Auth Screen -->
-    <div id="authScreen" class="auth-box card hidden">
-      <h2 style="justify-content:center; font-size:1.35rem;">🔐 עוקב הוצאות אישי בענן</h2>
-      <p class="subtitle" style="text-align:center; margin-bottom:18px;">
-        מאובטח עם Supabase RLS (<code>auth.uid() = user_id</code>) — רק אתה רואה את הנתונים שלך.
-      </p>
-      <div class="field">
-        <label for="authEmail">אימייל</label>
-        <input type="email" id="authEmail" placeholder="name@example.com" />
-      </div>
-      <div class="field">
-        <label for="authPassword">סיסמה (לפחות 6 תווים)</label>
-        <input type="password" id="authPassword" placeholder="••••••••" />
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <button class="btn" id="loginBtn" style="flex:1; justify-content:center;">התחבר</button>
-        <button class="btn btn-secondary" id="signupBtn" style="flex:1; justify-content:center;">הרשמה חדשה</button>
-      </div>
-      <p id="authMsg" style="color:var(--warning); font-size:0.86rem; text-align:center; margin-top:12px;"></p>
+    <!-- Initial Loading Screen -->
+    <div id="loadingScreen" class="auth-box card loading-box">
+      <div class="spinner"></div>
+      <div class="subtitle">בודק חיבור וטוען נתונים...</div>
     </div>
+
+    <!-- Auth Screen -->
+    <main id="authScreen" class="auth-box card hidden">
+      <h1 style="justify-content:center; font-size:1.35rem; margin-bottom:10px;">🔐 עוקב הוצאות אישי בענן</h1>
+      <p class="subtitle" style="text-align:center; margin-bottom:18px;">
+        גישה למוזמנים בלבד · מאובטח עם Supabase RLS — רק משתמשים מורשים רואים את הנתונים.
+      </p>
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="authEmail">אימייל</label>
+          <input type="email" id="authEmail" class="input-ltr" dir="ltr" autocomplete="email" placeholder="name@example.com" required />
+        </div>
+        <div class="field">
+          <label for="authPassword">סיסמה</label>
+          <input type="password" id="authPassword" autocomplete="current-password" placeholder="••••••••" required />
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button type="submit" class="btn" id="loginBtn" style="flex:1; justify-content:center;">התחבר</button>
+        </div>
+      </form>
+      <p id="authMsg" role="alert" aria-live="assertive" style="color:var(--warning); font-size:0.86rem; text-align:center; margin-top:12px;"></p>
+    </main>
 
     <!-- Setup Missing Notice -->
     <div id="setupNotice" class="auth-box card hidden">
@@ -257,11 +367,18 @@
           <div class="subtitle" id="userSubtitle">מסונכרן בענן (Supabase) · מאובטח פרטי</div>
         </div>
         <div class="header-actions">
-          <select id="monthFilter" style="width:auto; padding:8px 12px;"></select>
-          <button class="btn btn-secondary" id="exportCsvBtn">⬇️ ייצוא CSV</button>
-          <button class="btn btn-danger-ghost" id="logoutBtn">התנתק</button>
+          <select id="monthFilter" aria-label="סינון לפי חודש" style="width:auto; padding:8px 12px;"></select>
+          <button type="button" class="btn btn-secondary" id="exportCsvBtn">⬇️ ייצוא CSV</button>
+          <button type="button" class="btn btn-danger-ghost" id="logoutBtn">התנתק</button>
         </div>
       </header>
+
+      <main>
+      <!-- Load Error Banner -->
+      <div id="loadErrorBanner" class="error-banner hidden" role="alert">
+        <span id="loadErrorText">לא ניתן לטעון את ההוצאות כרגע.</span>
+        <button type="button" class="btn btn-secondary" id="retryLoadBtn">🔄 נסה שוב</button>
+      </div>
 
       <!-- KPI Stats -->
       <div class="stats-bar">
@@ -300,97 +417,151 @@
         </section>
       </div>
 
-      <!-- Add Expense -->
-      <section class="card">
-        <h2>➕ הוספת הוצאה חדשה</h2>
-        <div class="row" style="align-items:flex-end;">
-          <div class="field">
-            <label for="expDate">תאריך</label>
-            <input type="date" id="expDate" />
+      <!-- Add / Edit Expense -->
+      <section class="card" id="expenseSection">
+        <h2 id="expenseFormTitle">➕ הוספת הוצאה חדשה</h2>
+        <form id="expenseForm" novalidate>
+          <div class="row" style="align-items:flex-end;">
+            <div class="field">
+              <label for="expDate">תאריך</label>
+              <input type="date" id="expDate" required />
+            </div>
+            <div class="field">
+              <label for="expCategory">קטגוריה</label>
+              <select id="expCategory">
+                <option value="אוכל">🍔 אוכל</option>
+                <option value="סופר">🛒 סופר</option>
+                <option value="תחבורה">🚗 תחבורה</option>
+                <option value="מנויים">📺 מנויים</option>
+                <option value="בילויים">🎉 בילויים</option>
+                <option value="קניות">🛍️ קניות</option>
+                <option value="חשבונות">💡 חשבונות</option>
+                <option value="אחר">📦 אחר</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="expVendor">בית עסק / תיאור</label>
+              <input type="text" id="expVendor" placeholder="למשל: רמי לוי, קפה, דלק..." required />
+            </div>
+            <div class="field field-amount">
+              <label for="expAmount">סכום (₪)</label>
+              <input type="number" id="expAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required />
+            </div>
+            <div class="field field-person">
+              <label for="expSpentBy">מי הוציא?</label>
+              <select id="expSpentBy">
+                <option value="משותף">👥 משותף</option>
+                <option value="אני">👤 אני</option>
+                <option value="אשתי">👤 אשתי</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="expNotes">הערה (אופציונלי)</label>
+              <input type="text" id="expNotes" placeholder="פירוט קצר..." />
+            </div>
+            <div class="field-submit">
+              <button type="submit" class="btn" id="addExpenseBtn">שמור בענן</button>
+              <button type="button" class="btn btn-secondary hidden" id="cancelEditBtn">ביטול</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="expCategory">קטגוריה</label>
-            <select id="expCategory">
-              <option value="אוכל">🍔 אוכל</option>
-              <option value="סופר">🛒 סופר</option>
-              <option value="תחבורה">🚗 תחבורה</option>
-              <option value="מנויים">📺 מנויים</option>
-              <option value="בילויים">🎉 בילויים</option>
-              <option value="קניות">🛍️ קניות</option>
-              <option value="חשבונות">💡 חשבונות</option>
-              <option value="אחר">📦 אחר</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="expVendor">בית עסק / תיאור</label>
-            <input type="text" id="expVendor" placeholder="למשל: רמי לוי, קפה, דלק..." />
-          </div>
-          <div class="field" style="max-width:140px;">
-            <label for="expAmount">סכום (₪)</label>
-            <input type="number" id="expAmount" min="0" step="0.01" placeholder="0.00" />
-          </div>
-          <div class="field" style="max-width:130px;">
-            <label for="expSpentBy">מי הוציא?</label>
-            <select id="expSpentBy">
-              <option value="משותף">👥 משותף</option>
-              <option value="אני">👤 אני</option>
-              <option value="אשתי">👤 אשתי</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="expNotes">הערה (אופציונלי)</label>
-            <input type="text" id="expNotes" placeholder="פירוט קצר..." />
-          </div>
-          <div style="margin-bottom:12px;">
-            <button class="btn" id="addExpenseBtn">שמור בענן</button>
-          </div>
-        </div>
+        </form>
       </section>
 
       <!-- Expense History -->
       <section class="card">
-        <h2>
-          <span>📒 רשימת הוצאות (עם סימון חריגים וכפילויות)</span>
-          <div class="row" style="gap:8px;">
-            <select id="personFilter" style="width:auto; padding:6px 12px; font-size:0.86rem;">
+        <div class="card-head">
+          <h2>📒 רשימת הוצאות (עם סימון חריגים וכפילויות)</h2>
+          <div class="filter-group">
+            <select id="personFilter" aria-label="סינון לפי מי הוציא">
               <option value="ALL">כולם (אני + אשתי + משותף)</option>
               <option value="משותף">👥 משותף</option>
               <option value="אני">👤 אני</option>
               <option value="אשתי">👤 אשתי</option>
             </select>
-            <select id="catFilter" style="width:auto; padding:6px 12px; font-size:0.86rem;">
+            <select id="catFilter" aria-label="סינון לפי קטגוריה">
               <option value="ALL">כל הקטגוריות</option>
             </select>
           </div>
-        </h2>
+        </div>
         <div class="log-list" id="expenseLog"></div>
       </section>
+      </main>
     </div>
   </div>
 
-  <div class="toast" id="toast">נשמר! ✅</div>
+  <div class="toast" id="toast" role="status" aria-live="polite">נשמר! ✅</div>
 
   <script>
-    // =========================================================================
-    // Paste ONLY your Supabase Project URL and Publishable (anon) Key below.
-    // NEVER paste a service_role / secret key!
-    // =========================================================================
+    // Public Supabase client config (anon/publishable key only; protected by RLS)
     const SUPABASE_URL = "https://wglpsjdqpssrghpgdbue.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_TpiKke3WZ6vgmZ48SEB0Og_eB7fIUZc";
 
     let sb = null;
     let currentUser = null;
+    let loadedUserId = null;
     let allExpenses = [];
+    let hasLoadedOnce = false;
+    let editingExpenseId = null;
+    let toastTimer = null;
+
+    const heMonthFormatter = new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric" });
+
+    function formatMonthHe(ym) {
+      const parts = String(ym || "").split("-").map(Number);
+      if (parts.length !== 2 || !parts[0] || !parts[1]) return String(ym || "");
+      return heMonthFormatter.format(new Date(parts[0], parts[1] - 1, 1));
+    }
 
     function fmt(n) {
       return `₪${Number(n || 0).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
-    function showToast(msg) {
+    function getLocalDateStr(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function getLocalMonthKey(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    function translateError(err) {
+      const raw = String(err?.message || err || "");
+      const lower = raw.toLowerCase();
+      if (lower.includes("failed to fetch") || lower.includes("networkerror") || lower.includes("load failed") || lower.includes("network request failed")) {
+        return "אין חיבור לרשת או שהשרת אינו זמין כרגע. בדוק אינטרנט ונסה שוב.";
+      }
+      if (lower.includes("invalid login credentials")) {
+        return "אימייל או סיסמה שגויים.";
+      }
+      if (lower.includes("email not confirmed")) {
+        return "כתובת האימייל טרם אומתה. בדוק את תיבת הדואר שלך.";
+      }
+      if (lower.includes("too many requests") || lower.includes("rate limit")) {
+        return "בוצעו יותר מדי ניסיונות. המתן דקה ונסה שוב.";
+      }
+      if (lower.includes("row-level security") || lower.includes("permission denied") || err?.code === "42501") {
+        return "אין הרשאה לבצע פעולה זו. ודא שהחשבון מורשה ב-Supabase.";
+      }
+      if (lower.includes("jwt expired") || lower.includes("invalid jwt")) {
+        return "פג תוקף ההתחברות. יש להתנתק ולהתחבר מחדש.";
+      }
+      return "אירעה שגיאה בתקשורת עם השרת. נסה שוב בעוד רגע.";
+    }
+
+    function showToast(msg, type = "success") {
       const t = document.getElementById("toast");
       t.textContent = msg;
+      t.classList.remove("toast-error", "toast-warn");
+      if (type === "error") t.classList.add("toast-error");
+      else if (type === "warn") t.classList.add("toast-warn");
       t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2200);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), type === "error" ? 4000 : 2500);
     }
 
     function escapeHtml(str) {
@@ -408,31 +579,60 @@
     }
 
     async function loadExpenses() {
-      const { data, error } = await sb
-        .from("expenses")
-        .select("*")
-        .order("date", { ascending: false })
-        .order("created_at", { ascending: false });
+      if (!sb || !currentUser) return;
+      const errBanner = document.getElementById("loadErrorBanner");
+      const errText = document.getElementById("loadErrorText");
+      const retryBtn = document.getElementById("retryLoadBtn");
+      errBanner.classList.add("hidden");
+      retryBtn.disabled = true;
 
-      if (error) {
-        showToast("שגיאה בטעינה: " + error.message);
-        return;
+      if (!hasLoadedOnce) {
+        const loadingHtml = `<div class="empty">טוען נתונים מהענן...</div>`;
+        document.getElementById("expenseLog").innerHTML = loadingHtml;
+        document.getElementById("insightsList").innerHTML = loadingHtml;
+        document.getElementById("categoryBars").innerHTML = loadingHtml;
       }
-      allExpenses = data || [];
-      populateMonths();
-      render();
+
+      try {
+        const { data, error } = await sb
+          .from("expenses")
+          .select("*")
+          .order("date", { ascending: false })
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        allExpenses = data || [];
+        hasLoadedOnce = true;
+        populateMonths();
+        render();
+      } catch (err) {
+        console.error("loadExpenses error:", err);
+        const msg = translateError(err);
+        errText.textContent = "שגיאה בטעינת הנתונים: " + msg;
+        errBanner.classList.remove("hidden");
+        showToast(msg, "error");
+        if (!hasLoadedOnce) {
+          const failHtml = `<div class="empty">לא ניתן לטעון את ההוצאות כרגע.</div>`;
+          document.getElementById("expenseLog").innerHTML = failHtml;
+          document.getElementById("insightsList").innerHTML = failHtml;
+          document.getElementById("categoryBars").innerHTML = failHtml;
+        }
+      } finally {
+        retryBtn.disabled = false;
+      }
     }
 
     function populateMonths() {
       const sel = document.getElementById("monthFilter");
       const prev = sel.value;
-      const nowYM = new Date().toISOString().slice(0, 7);
+      const nowYM = getLocalMonthKey();
       const months = new Set([nowYM]);
       allExpenses.forEach(e => { if (e.date) months.add(getMonthKey(e.date)); });
       const sorted = Array.from(months).sort().reverse();
 
       sel.innerHTML = `<option value="ALL">כל התקופות</option>` +
-        sorted.map(m => `<option value="${m}">${m}</option>`).join("");
+        sorted.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(formatMonthHe(m))}</option>`).join("");
 
       if (prev && (prev === "ALL" || sorted.includes(prev))) sel.value = prev;
       else sel.value = nowYM;
@@ -454,7 +654,7 @@
       if (prevCat === "ALL" || cats.includes(prevCat)) catFilterEl.value = prevCat;
 
       // Totals & stats
-      const total = monthExpenses.reduce((s, e) => s + Number(e.amount), 0);
+      const total = monthExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
       const count = monthExpenses.length;
       const avgTx = count ? total / count : 0;
 
@@ -466,7 +666,7 @@
       const byCat = {};
       monthExpenses.forEach(e => {
         if (!byCat[e.category]) byCat[e.category] = { sum: 0, count: 0 };
-        byCat[e.category].sum += Number(e.amount);
+        byCat[e.category].sum += Number(e.amount) || 0;
         byCat[e.category].count += 1;
       });
       const catArr = Object.entries(byCat)
@@ -489,19 +689,20 @@
 
       if (selectedMonth !== "ALL") {
         const prevYM = getPrevMonthKey(selectedMonth);
-        prevTotal = allExpenses.filter(e => getMonthKey(e.date) === prevYM).reduce((s, e) => s + Number(e.amount), 0);
+        const prevLabel = formatMonthHe(prevYM);
+        prevTotal = allExpenses.filter(e => getMonthKey(e.date) === prevYM).reduce((s, e) => s + (Number(e.amount) || 0), 0);
         if (prevTotal > 0) {
           const diffPct = ((total - prevTotal) / prevTotal) * 100;
           const arrow = diffPct >= 0 ? "📈 עלייה" : "📉 ירידה";
-          deltaText = `${arrow} של ${Math.abs(diffPct).toFixed(1)}% מול ${prevYM}`;
+          deltaText = `${arrow} של ${Math.abs(diffPct).toFixed(1)}% מול ${prevLabel}`;
         } else {
-          deltaText = `אין נתונים בחודש הקודם (${prevYM})`;
+          deltaText = `אין נתונים בחודש הקודם (${prevLabel})`;
         }
 
         const [y, m] = selectedMonth.split("-").map(Number);
         const daysInMonth = new Date(y, m, 0).getDate();
         const now = new Date();
-        const isCurrentMonth = selectedMonth === now.toISOString().slice(0, 7);
+        const isCurrentMonth = selectedMonth === getLocalMonthKey(now);
         const daysPassed = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth;
         dailyRate = total / daysPassed;
         forecast = dailyRate * daysInMonth;
@@ -520,12 +721,18 @@
 
       const outliers = [];
       const duplicates = [];
+      const outlierIds = new Set();
+      const dupIds = new Set();
       monthExpenses.forEach(e => {
         const k = `${e.date}|${(e.vendor || "").trim().toLowerCase()}`;
-        if (dupCounter[k] > 1) duplicates.push(e);
+        if (dupCounter[k] > 1) {
+          duplicates.push(e);
+          dupIds.add(e.id);
+        }
         const catInfo = byCat[e.category];
-        if (catInfo && catInfo.count >= 2 && Number(e.amount) > 1.4 * (catInfo.sum / catInfo.count)) {
+        if (catInfo && catInfo.count >= 2 && (Number(e.amount) || 0) > 1.4 * (catInfo.sum / catInfo.count)) {
           outliers.push(e);
+          outlierIds.add(e.id);
         }
       });
 
@@ -550,7 +757,7 @@
           }
         }
         if (outliers.length) {
-          const biggest = [...outliers].sort((a, b) => Number(b.amount) - Number(a.amount))[0];
+          const biggest = [...outliers].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))[0];
           insights.push({
             cls: "danger",
             text: `<strong>זוהו ${outliers.length} הוצאות חריגות</strong> (מעל 40% מממוצע הקטגוריה) — הבולטת: <strong>${escapeHtml(biggest.vendor)}</strong> (${fmt(biggest.amount)} ב-${escapeHtml(biggest.category)}).`
@@ -563,15 +770,15 @@
           });
         }
         // Small frequent expenses ("Latte factor")
-        const smallOnes = monthExpenses.filter(e => Number(e.amount) <= 60);
-        const smallSum = smallOnes.reduce((s, e) => s + Number(e.amount), 0);
+        const smallOnes = monthExpenses.filter(e => (Number(e.amount) || 0) <= 60);
+        const smallSum = smallOnes.reduce((s, e) => s + (Number(e.amount) || 0), 0);
         if (smallOnes.length >= 4 && smallSum >= 150) {
           insights.push({
             cls: "warn",
-            text: `<strong>אפקט ה״כסף הקטן״:</strong> ${smallOnes.length} הוצאות קטנות (עד ₪60) הצטברו יחד ל-<strong>${fmt(smallSum)}</strong> (${((smallSum / total) * 100).toFixed(0)}% מהחודש).`
+            text: `<strong>אפקט ה״כסף הקטן״:</strong> ${smallOnes.length} הוצאות קטנות (עד ₪60) הצטברו יחד ל-<strong>${fmt(smallSum)}</strong> (${total ? ((smallSum / total) * 100).toFixed(0) : 0}% מהחודש).`
           });
         }
-        if (selectedMonth === new Date().toISOString().slice(0, 7) && count >= 2) {
+        if (selectedMonth === getLocalMonthKey() && count >= 2) {
           insights.push({
             cls: "",
             text: `<strong>תחזית סוף חודש:</strong> בקצב הנוכחי (${fmt(dailyRate)} ליום) תסיים את החודש סביב <strong>${fmt(forecast)}</strong>.`
@@ -610,26 +817,25 @@
         logEl.innerHTML = `<div class="empty">אין הוצאות בחתך שנבחר.</div>`;
       } else {
         logEl.innerHTML = visible.map(e => {
-          const k = `${e.date}|${(e.vendor || "").trim().toLowerCase()}`;
-          const isDup = dupCounter[k] > 1;
-          const catInfo = byCat[e.category];
-          const isOutlier = catInfo && catInfo.count >= 2 && Number(e.amount) > 1.4 * (catInfo.sum / catInfo.count);
+          const isDup = dupIds.has(e.id);
+          const isOutlier = outlierIds.has(e.id);
           const who = e.spent_by || "משותף";
           return `
             <div class="log-item ${isOutlier ? "outlier" : ""}">
-              <div>
+              <div class="log-main">
                 <div class="log-title">
-                  ${escapeHtml(e.vendor)}
+                  <span>${escapeHtml(e.vendor)}</span>
                   <span class="badge badge-cat">${escapeHtml(e.category)}</span>
-                  <span class="badge" style="background:rgba(167,139,250,0.16);color:#c4b5fd;border:1px solid rgba(167,139,250,0.4);">👤 ${escapeHtml(who)}</span>
+                  <span class="badge badge-person">👤 ${escapeHtml(who)}</span>
                   ${isOutlier ? `<span class="badge badge-outlier">🚨 חריג גבוה</span>` : ""}
                   ${isDup ? `<span class="badge badge-dup">⚠️ כפילות אפשרית</span>` : ""}
                 </div>
                 <div class="log-meta">📅 ${escapeHtml(e.date)}${e.notes ? " · 📝 " + escapeHtml(e.notes) : ""}</div>
               </div>
-              <div style="display:flex; align-items:center; gap:10px;">
+              <div class="log-actions">
                 <span class="log-amount">${fmt(e.amount)}</span>
-                <button class="btn btn-danger-ghost" onclick="deleteExpense('${e.id}')">🗑️</button>
+                <button type="button" class="btn btn-edit-ghost" data-edit-id="${escapeHtml(e.id)}" aria-label="ערוך הוצאה: ${escapeHtml(e.vendor)}" title="ערוך הוצאה">✏️</button>
+                <button type="button" class="btn btn-danger-ghost" data-delete-id="${escapeHtml(e.id)}" aria-label="מחק הוצאה: ${escapeHtml(e.vendor)}" title="מחק הוצאה">🗑️</button>
               </div>
             </div>
           `;
@@ -637,109 +843,313 @@
       }
     }
 
-    window.deleteExpense = async function(id) {
-      if (!confirm("למחוק את ההוצאה הזו?")) return;
-      const { error } = await sb.from("expenses").delete().eq("id", id);
-      if (error) return showToast("שגיאה במחיקה: " + error.message);
-      showToast("נמחק ✅");
-      loadExpenses();
-    };
-
-    document.getElementById("addExpenseBtn").addEventListener("click", async () => {
-      const date = document.getElementById("expDate").value || new Date().toISOString().slice(0, 10);
-      const category = document.getElementById("expCategory").value;
-      const vendor = document.getElementById("expVendor").value.trim();
-      const amount = parseFloat(document.getElementById("expAmount").value);
-      const spent_by = document.getElementById("expSpentBy").value;
-      const notes = document.getElementById("expNotes").value.trim();
-
-      if (!vendor) return showToast("נא להזין בית עסק / תיאור");
-      if (!amount || amount <= 0) return showToast("נא להזין סכום חיובי");
-
-      const { error } = await sb.from("expenses").insert([{
-        user_id: currentUser.id,
-        date,
-        category,
-        vendor,
-        amount,
-        spent_by,
-        notes
-      }]);
-
-      if (error) return showToast("שגיאה בשמירה: " + error.message);
+    function resetExpenseForm() {
+      editingExpenseId = null;
+      document.getElementById("expenseSection").classList.remove("editing");
+      document.getElementById("expenseFormTitle").textContent = "➕ הוספת הוצאה חדשה";
+      document.getElementById("addExpenseBtn").textContent = "שמור בענן";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+      document.getElementById("expDate").value = getLocalDateStr();
       document.getElementById("expVendor").value = "";
       document.getElementById("expAmount").value = "";
       document.getElementById("expNotes").value = "";
-      showToast("נשמר בענן! ☁️✅");
-      loadExpenses();
+    }
+
+    function startEditExpense(id) {
+      const exp = allExpenses.find(e => String(e.id) === String(id));
+      if (!exp) return;
+      editingExpenseId = exp.id;
+      document.getElementById("expDate").value = exp.date || getLocalDateStr();
+      const catSel = document.getElementById("expCategory");
+      if ([...catSel.options].some(o => o.value === exp.category)) {
+        catSel.value = exp.category;
+      }
+      document.getElementById("expVendor").value = exp.vendor || "";
+      document.getElementById("expAmount").value = exp.amount ?? "";
+      const personSel = document.getElementById("expSpentBy");
+      const spentBy = exp.spent_by || "משותף";
+      if ([...personSel.options].some(o => o.value === spentBy)) {
+        personSel.value = spentBy;
+      }
+      document.getElementById("expNotes").value = exp.notes || "";
+
+      const section = document.getElementById("expenseSection");
+      section.classList.add("editing");
+      document.getElementById("expenseFormTitle").textContent = "✏️ עריכת הוצאה";
+      document.getElementById("addExpenseBtn").textContent = "עדכן הוצאה";
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+      section.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("expVendor").focus();
+    }
+
+    async function deleteExpense(id, btn) {
+      if (!sb || !currentUser || !id) return;
+      if (!confirm("למחוק את ההוצאה הזו?")) return;
+      const prevText = btn ? btn.textContent : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳";
+      }
+      try {
+        const { error } = await sb.from("expenses").delete().eq("id", id);
+        if (error) throw error;
+        if (String(editingExpenseId) === String(id)) {
+          resetExpenseForm();
+        }
+        showToast("נמחק ✅", "success");
+        await loadExpenses();
+      } catch (err) {
+        console.error("deleteExpense error:", err);
+        showToast("שגיאה במחיקה: " + translateError(err), "error");
+        if (btn && btn.isConnected) {
+          btn.disabled = false;
+          btn.textContent = prevText;
+        }
+      }
+    }
+
+    document.getElementById("expenseLog").addEventListener("click", (ev) => {
+      const editBtn = ev.target.closest("button[data-edit-id]");
+      if (editBtn) {
+        startEditExpense(editBtn.dataset.editId);
+        return;
+      }
+      const delBtn = ev.target.closest("button[data-delete-id]");
+      if (!delBtn || delBtn.disabled) return;
+      deleteExpense(delBtn.dataset.deleteId, delBtn);
     });
 
+    document.getElementById("cancelEditBtn").addEventListener("click", resetExpenseForm);
+    document.getElementById("retryLoadBtn").addEventListener("click", loadExpenses);
+
+    document.getElementById("expenseForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (!sb || !currentUser) return showToast("יש להתחבר מחדש לפני שמירה.", "error");
+      const btn = document.getElementById("addExpenseBtn");
+      const cancelBtn = document.getElementById("cancelEditBtn");
+      if (btn.disabled) return;
+
+      const date = document.getElementById("expDate").value || getLocalDateStr();
+      const category = document.getElementById("expCategory").value;
+      const vendorEl = document.getElementById("expVendor");
+      const amountEl = document.getElementById("expAmount");
+      const vendor = vendorEl.value.trim();
+      const amount = parseFloat(amountEl.value);
+      const spent_by = document.getElementById("expSpentBy").value;
+      const notes = document.getElementById("expNotes").value.trim();
+
+      if (!vendor) {
+        vendorEl.focus();
+        return showToast("נא להזין בית עסק / תיאור", "warn");
+      }
+      if (!amount || amount <= 0) {
+        amountEl.focus();
+        return showToast("נא להזין סכום חיובי", "warn");
+      }
+
+      const isEdit = editingExpenseId !== null;
+      btn.disabled = true;
+      cancelBtn.disabled = true;
+      btn.textContent = isEdit ? "מעדכן..." : "שומר...";
+      try {
+        if (isEdit) {
+          const { error } = await sb
+            .from("expenses")
+            .update({ date, category, vendor, amount, spent_by, notes })
+            .eq("id", editingExpenseId);
+          if (error) throw error;
+          resetExpenseForm();
+          showToast("ההוצאה עודכנה! ✅", "success");
+        } else {
+          const { error } = await sb.from("expenses").insert([{
+            user_id: currentUser.id,
+            date,
+            category,
+            vendor,
+            amount,
+            spent_by,
+            notes
+          }]);
+          if (error) throw error;
+          vendorEl.value = "";
+          amountEl.value = "";
+          document.getElementById("expNotes").value = "";
+          showToast("נשמר בענן! ☁️✅", "success");
+        }
+        await loadExpenses();
+      } catch (err) {
+        console.error("saveExpense error:", err);
+        showToast((isEdit ? "שגיאה בעדכון: " : "שגיאה בשמירה: ") + translateError(err), "error");
+      } finally {
+        btn.disabled = false;
+        cancelBtn.disabled = false;
+        btn.textContent = editingExpenseId !== null ? "עדכן הוצאה" : "שמור בענן";
+      }
+    });
+
+    function csvCell(val) {
+      let s = String(val ?? "");
+      if (/^[\t\r ]*[=+\-@]/.test(s)) {
+        s = "'" + s;
+      }
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      if (!allExpenses.length) {
+        return showToast("אין הוצאות לייצוא כרגע", "warn");
+      }
       const header = "Date,Category,Vendor,Amount,SpentBy,Notes";
-      const rows = allExpenses.map(e =>
-        [e.date, e.category, `"${(e.vendor || "").replace(/"/g, '""')}"`, e.amount, e.spent_by || "משותף", `"${(e.notes || "").replace(/"/g, '""')}"`].join(",")
-      );
+      const rows = allExpenses.map(e => [
+        csvCell(e.date),
+        csvCell(e.category),
+        csvCell(e.vendor),
+        Number(e.amount) || 0,
+        csvCell(e.spent_by || "משותף"),
+        csvCell(e.notes)
+      ].join(","));
       const blob = new Blob(["\uFEFF" + [header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `my_expenses_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.href = url;
+      a.download = `my_expenses_${getLocalDateStr()}.csv`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`קובץ CSV יוצא (${allExpenses.length} הוצאות) ⬇️`, "success");
     });
 
     document.getElementById("monthFilter").addEventListener("change", render);
     document.getElementById("catFilter").addEventListener("change", render);
     document.getElementById("personFilter").addEventListener("change", render);
 
-    document.getElementById("loginBtn").addEventListener("click", async () => {
-      const email = document.getElementById("authEmail").value.trim();
-      const password = document.getElementById("authPassword").value;
+    document.getElementById("loginForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const btn = document.getElementById("loginBtn");
       const msg = document.getElementById("authMsg");
-      msg.textContent = "מתחבר...";
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) msg.textContent = "שגיאה: " + error.message;
-      else msg.textContent = "";
+      if (btn.disabled) return;
+      if (!sb) {
+        msg.textContent = "לא ניתן להתחבר — שירות Supabase לא נטען. רענן את הדף.";
+        return;
+      }
+
+      const emailEl = document.getElementById("authEmail");
+      const passEl = document.getElementById("authPassword");
+      const email = emailEl.value.trim();
+      const password = passEl.value;
+      if (!email) {
+        msg.textContent = "נא להזין כתובת אימייל.";
+        emailEl.focus();
+        return;
+      }
+      if (!password) {
+        msg.textContent = "נא להזין סיסמה.";
+        passEl.focus();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "מתחבר...";
+      msg.textContent = "";
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      } catch (err) {
+        console.error("login error:", err);
+        msg.textContent = translateError(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "התחבר";
+      }
     });
 
-    document.getElementById("signupBtn").addEventListener("click", async () => {
-      const email = document.getElementById("authEmail").value.trim();
-      const password = document.getElementById("authPassword").value;
-      const msg = document.getElementById("authMsg");
-      msg.textContent = "יוצר חשבון...";
-      const { data, error } = await sb.auth.signUp({ email, password });
-      if (error) msg.textContent = "שגיאה: " + error.message;
-      else if (data.user && !data.session) msg.textContent = "נשלח מייל אימות לכתובת שלך — אשר אותו ואז לחץ 'התחבר'!";
-      else msg.textContent = "";
-    });
+    function clearSensitiveState() {
+      allExpenses = [];
+      hasLoadedOnce = false;
+      loadedUserId = null;
+      resetExpenseForm();
+      document.getElementById("loadErrorBanner").classList.add("hidden");
+      document.getElementById("userSubtitle").textContent = "מסונכרן בענן (Supabase) · מאובטח פרטי";
+      document.getElementById("expenseLog").textContent = "";
+      document.getElementById("insightsList").textContent = "";
+      document.getElementById("categoryBars").textContent = "";
+      document.getElementById("monthFilter").textContent = "";
+      document.getElementById("catFilter").innerHTML = `<option value="ALL">כל הקטגוריות</option>`;
+      document.getElementById("statTotal").textContent = "₪0.00";
+      document.getElementById("statDelta").textContent = "—";
+      document.getElementById("statCount").textContent = "0";
+      document.getElementById("statAvgTx").textContent = "ממוצע לעסקה: ₪0";
+      document.getElementById("statForecast").textContent = "₪0";
+      document.getElementById("statDailyRate").textContent = "קצב יומי: ₪0";
+      document.getElementById("statTopCat").textContent = "—";
+      document.getElementById("statTopCatPct").textContent = "0% מהחודש";
+      document.getElementById("authPassword").value = "";
+    }
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {
-      await sb.auth.signOut();
+      if (!sb) return;
+      const btn = document.getElementById("logoutBtn");
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = "מתנתק...";
+      try {
+        const { error } = await sb.auth.signOut();
+        if (error) throw error;
+        clearSensitiveState();
+      } catch (err) {
+        console.error("logout error:", err);
+        showToast("שגיאה בהתנתקות: " + translateError(err), "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "התנתק";
+      }
     });
 
     async function init() {
-      document.getElementById("expDate").value = new Date().toISOString().slice(0, 10);
+      const loadingEl = document.getElementById("loadingScreen");
+      document.getElementById("expDate").value = getLocalDateStr();
 
       if (SUPABASE_URL.includes("YOUR_SUPABASE") || SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) {
+        loadingEl.classList.add("hidden");
         document.getElementById("setupNotice").classList.remove("hidden");
         return;
       }
 
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      if (!window.supabase) {
+        loadingEl.classList.add("hidden");
+        document.getElementById("authScreen").classList.remove("hidden");
+        document.getElementById("authMsg").textContent = "לא ניתן לטעון את ספריית החיבור ל-Supabase. בדוק חיבור אינטרנט ורענן את הדף.";
+        return;
+      }
 
-      sb.auth.onAuthStateChange((_event, session) => {
-        currentUser = session?.user || null;
-        if (currentUser) {
-          document.getElementById("authScreen").classList.add("hidden");
-          document.getElementById("appScreen").classList.remove("hidden");
-          document.getElementById("userSubtitle").textContent = `מחובר כ-${currentUser.email} · מאובטח פרטי בענן (RLS)`;
-          loadExpenses();
-        } else {
-          document.getElementById("appScreen").classList.add("hidden");
-          document.getElementById("authScreen").classList.remove("hidden");
-        }
-      });
+      try {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        sb.auth.onAuthStateChange((_event, session) => {
+          loadingEl.classList.add("hidden");
+          currentUser = session?.user || null;
+          if (currentUser) {
+            document.getElementById("authScreen").classList.add("hidden");
+            document.getElementById("appScreen").classList.remove("hidden");
+            document.getElementById("userSubtitle").textContent = `מחובר כ-${currentUser.email} · מאובטח פרטי בענן (RLS)`;
+            if (loadedUserId !== currentUser.id) {
+              loadedUserId = currentUser.id;
+              loadExpenses();
+            }
+          } else {
+            clearSensitiveState();
+            document.getElementById("appScreen").classList.add("hidden");
+            document.getElementById("authScreen").classList.remove("hidden");
+          }
+        });
+      } catch (err) {
+        console.error("init error:", err);
+        loadingEl.classList.add("hidden");
+        document.getElementById("authScreen").classList.remove("hidden");
+        document.getElementById("authMsg").textContent = translateError(err);
+      }
     }
 
-    init();
+    document.addEventListener("DOMContentLoaded", init);
   </script>
 </body>
 </html>

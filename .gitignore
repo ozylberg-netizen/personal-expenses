@@ -1,0 +1,23 @@
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Personal exported data & backups
+*.csv
+*.bak
+*.dump
+*.sqlite
+*.sqlite3
+
+# Local AI rules & editor settings
+GEMINI.md
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
