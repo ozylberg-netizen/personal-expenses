@@ -668,6 +668,85 @@
       gap: 3px;
     }
 
+    /* Health Score & AI Insights Panel */
+    .insights-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .score-pill.good { color: var(--success); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.1); }
+    .score-pill.warn { color: var(--warning); border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.1); }
+    .score-pill.danger { color: var(--danger); border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.1); }
+    .insight-item.tip { border-right-color: var(--accent); background: rgba(167, 139, 250, 0.08); }
+    .insight-inline-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-right: 8px;
+      margin-top: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .insight-inline-btn:hover { background: rgba(56, 189, 248, 0.24); }
+    .ai-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+    .ai-box {
+      background: linear-gradient(145deg, rgba(167, 139, 250, 0.09), rgba(56, 189, 248, 0.07));
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+    .ai-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .ai-privacy-note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 6px 0 0;
+    }
+    .ai-qa-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .ai-qa-row input { flex: 1; min-width: 180px; padding: 8px 11px; font-size: 0.88rem; }
+    .ai-results { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .ai-meta { font-size: 0.75rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .btn-ai {
+      background: linear-gradient(135deg, #a78bfa, #38bdf8);
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: opacity 0.15s;
+    }
+    .btn-ai:hover { opacity: 0.92; }
+    .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+
     @media (max-width: 640px) {
       body { padding: 14px 10px 40px; }
       .card { padding: 15px 14px; }
@@ -807,8 +886,51 @@
         <!-- Insights + Categories -->
         <div class="grid-2">
           <section class="card">
-            <h2>🧠 מסקנות אוטומטיות (תובנות חכמות)</h2>
+            <h2>
+              <span>🧠 מסקנות אוטומטיות</span>
+              <span class="insights-head-actions">
+                <span id="healthScoreBadge" class="score-pill hidden" title="ציון בריאות פיננסית לחודש הנבחר"></span>
+                <button type="button" class="btn-ai" id="toggleAiPanelBtn" aria-expanded="false">✨ Gemini AI</button>
+              </span>
+            </h2>
             <div class="insight-list" id="insightsList"></div>
+
+            <!-- Optional Google AI Studio (Gemini Free API) Panel -->
+            <div id="aiPanel" class="ai-panel hidden">
+              <div class="ai-box">
+                <div class="ai-box-head">
+                  <strong style="font-size:0.94rem;">✨ יועץ פיננסי מבוסס Google AI Studio (Gemini חינם)</strong>
+                  <button type="button" class="btn-link" id="toggleKeyConfigBtn" style="font-size:0.78rem;">🔑 הגדרת מפתח API</button>
+                </div>
+
+                <!-- Key Config -->
+                <div id="aiKeyConfigBox">
+                  <div class="row" style="align-items:center; gap:8px;">
+                    <input type="password" id="geminiApiKeyInput" class="input-ltr" dir="ltr" autocomplete="off" placeholder="הדבק מפתח Google AI Studio (AIza...)" style="flex:1; min-width:190px; padding:8px 10px; font-size:0.86rem;" />
+                    <button type="button" class="btn btn-sm" id="saveGeminiKeyBtn">שמור מפתח</button>
+                    <button type="button" class="btn btn-danger-ghost btn-sm hidden" id="removeGeminiKeyBtn" style="min-height:36px;">הסר</button>
+                  </div>
+                  <p class="ai-privacy-note">
+                    אין לך מפתח? אפשר ליצור בחינם (ללא כרטיס אשראי) ב־<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Google AI Studio</a>.
+                    המפתח נשמר בדפדפן שלך בלבד (לא נשמר בשרת או ב־Git). ל־Gemini נשלח סיכום מספרי אנונימי בלבד (ללא אימייל, מזהים או הערות פרטיות). לתשומת לבך: במסלול החינמי של Google AI Studio ייתכן שהפרומפטים ישמשו לשיפור השירות.
+                  </p>
+                </div>
+
+                <!-- AI Actions (shown when key exists) -->
+                <div id="aiActionsBox" class="hidden">
+                  <div class="row" style="align-items:center; gap:8px;">
+                    <button type="button" class="btn-ai" id="runGeminiBtn">✨ הפק ניתוח עומק לחודש הנבחר</button>
+                    <span class="hint-inline" id="aiModelLabel"></span>
+                  </div>
+                  <form id="aiQuestionForm" class="ai-qa-row" novalidate>
+                    <input type="text" id="aiQuestionInput" maxlength="240" placeholder="💬 שאל שאלה על ההוצאות (למשל: איפה הכי קל לחסוך ₪800 החודש?)" aria-label="שאל את היועץ הפיננסי" />
+                    <button type="submit" class="btn btn-secondary btn-sm" id="askGeminiBtn">שאל</button>
+                  </form>
+                </div>
+
+                <div id="aiResultBox" class="ai-results"></div>
+              </div>
+            </div>
           </section>
 
           <section class="card">
@@ -1883,43 +2005,87 @@ END $$;`;
         }
       });
 
-      // Build Smart Insights
+      // Build Supercharged Local Smart Insights + Financial Health Score (0-100)
       const insights = [];
+      let healthScore = 80;
+      const healthNotes = [];
+
+      // 1) Overall Budget + Burn Rate vs Time Elapsed
       if (overallBudget > 0) {
         const pctUsed = (total / overallBudget) * 100;
         if (pctUsed >= 100) {
+          healthScore -= Math.min(30, Math.round(15 + (pctUsed - 100) * 0.4));
+          healthNotes.push("חריגה מהתקציב הכללי");
           insights.push({ cls: "danger", text: `<strong>חריגה מתקציב החודש:</strong> הגעת ל-<strong>${pctUsed.toFixed(0)}%</strong> מהתקציב (${fmt(total)} מתוך ${fmt(overallBudget)}).` });
         } else if (pctUsed >= 80) {
+          healthScore -= 6;
+          healthNotes.push("קרוב לתקרת התקציב");
           insights.push({ cls: "warn", text: `<strong>התקרבות לתקרת התקציב:</strong> ניצלת כבר <strong>${pctUsed.toFixed(0)}%</strong> מהתקציב — נותרו <strong>${fmt(overallBudget - total)}</strong> להוצאה.` });
+        } else {
+          healthScore += 10;
+          healthNotes.push("עמידה יפה בתקציב");
+        }
+
+        if (selectedMonth === getLocalMonthKey()) {
+          const now = new Date();
+          const daysInM = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+          const pctElapsed = (now.getDate() / daysInM) * 100;
+          if (pctUsed < 100 && pctUsed - pctElapsed >= 15) {
+            healthScore -= 6;
+            insights.push({
+              cls: "warn",
+              text: `<strong>קצב שריפה מהיר מהזמן:</strong> עברו <strong>${pctElapsed.toFixed(0)}%</strong> מהחודש, אבל כבר נוצלו <strong>${pctUsed.toFixed(0)}%</strong> מהתקציב — כדאי להאט קצב בימים הקרובים.`
+            });
+          }
         }
       }
+
+      // 2) Per-category budget warnings (top 2 most critical)
       if (selectedMonth !== "ALL") {
+        const catAlerts = [];
         Object.entries(appState.categoryBudgets || {}).forEach(([catName, lim]) => {
           const limit = Number(lim) || 0;
           if (limit <= 0) return;
           const spent = byCat[catName]?.sum || 0;
+          const pct = (spent / limit) * 100;
           if (spent > limit) {
-            insights.push({ cls: "danger", text: `<strong>חריגה בקטגוריית ${escapeHtml(catName)}:</strong> הוצאת <strong>${fmt(spent)}</strong> מתוך תקרה של ${fmt(limit)}.` });
-          } else if (spent >= limit * 0.85) {
-            insights.push({ cls: "warn", text: `<strong>כמעט בתקרה ב-${escapeHtml(catName)}:</strong> ${fmt(spent)} מתוך ${fmt(limit)} (נותרו ${fmt(limit - spent)}).` });
+            catAlerts.push({ severity: 2, pct, cls: "danger", text: `<strong>חריגה בקטגוריית ${escapeHtml(catName)}:</strong> הוצאת <strong>${fmt(spent)}</strong> מתוך תקרה של ${fmt(limit)}.` });
+          } else if (pct >= 85) {
+            catAlerts.push({ severity: 1, pct, cls: "warn", text: `<strong>כמעט בתקרה ב-${escapeHtml(catName)}:</strong> ${fmt(spent)} מתוך ${fmt(limit)} (נותרו ${fmt(limit - spent)}).` });
           }
         });
+        catAlerts.sort((a, b) => b.severity - a.severity || b.pct - a.pct);
+        const overCount = catAlerts.filter(a => a.severity === 2).length;
+        if (overCount > 0) {
+          healthScore -= Math.min(15, overCount * 5);
+          healthNotes.push(`${overCount} קטגוריות בחריגה`);
+        }
+        catAlerts.slice(0, 2).forEach(a => insights.push({ cls: a.cls, text: a.text }));
       }
+
+      // 3) Net Cash Flow & Savings Rate
       if (monthIncomeTotal > 0) {
         const net = monthIncomeTotal - total;
         const rate = (net / monthIncomeTotal) * 100;
         if (net >= 0) {
+          healthScore += rate >= 20 ? 15 : rate >= 5 ? 8 : 2;
+          healthNotes.push(`חיסכון ${rate.toFixed(0)}% מההכנסות`);
           insights.push({ cls: "good", text: `<strong>תזרים חיובי:</strong> נותרו לך <strong>${fmt(net)}</strong> החודש (שיעור חיסכון של <strong>${rate.toFixed(1)}%</strong> מההכנסות).` });
         } else {
+          healthScore -= 20;
+          healthNotes.push("גירעון מול הכנסות");
           insights.push({ cls: "danger", text: `<strong>גירעון חודשי:</strong> ההוצאות גבוהות מההכנסות ב-<strong>${fmt(Math.abs(net))}</strong>.` });
         }
       }
+
       if (pendingRecurring.length > 0 && selectedMonth === getLocalMonthKey()) {
         insights.push({ cls: "warn", text: `<strong>הוצאות קבועות שטרם הוזנו:</strong> יש <strong>${pendingRecurring.length}</strong> חיובים קבועים בסך <strong>${fmt(pendingRecurringSum)}</strong> — ניתן להזין בלחיצה בלשונית ״תקציב וקבועות״.` });
       }
+
       if (!monthExpenses.length) {
-        insights.push({ cls: "", text: "הוסף 2–3 הוצאות כדי שמנוע המסקנות יתחיל לזהות דפוסים, חריגים ותחזית חודשית." });
+        insights.push({ cls: "", text: "הוסף 2–3 הוצאות כדי שמנוע המסקנות יתחיל לזהות דפוסים, חריגים, ימי שיא ותחזית חודשית." });
       } else {
+        // 4) Top category concentration
         if (catArr.length) {
           const top = catArr[0];
           insights.push({
@@ -1927,15 +2093,59 @@ END $$;`;
             text: `<strong>מוקד ההוצאה הראשי:</strong> קטגוריית <strong>${escapeHtml(top.name)}</strong> מהווה <strong>${top.pct.toFixed(1)}%</strong> מסך ההוצאות (${fmt(top.sum)} ב-${top.count} עסקאות).`
           });
         }
+
+        // 5) Overall & Category-level MoM comparison
         if (selectedMonth !== "ALL" && prevTotal > 0) {
           const diffPct = ((total - prevTotal) / prevTotal) * 100;
           if (diffPct > 15) {
+            healthScore -= 10;
+            healthNotes.push("עלייה חדה מול חודש קודם");
             insights.push({ cls: "danger", text: `<strong>עלייה חדה:</strong> הוצאת <strong>${diffPct.toFixed(1)}% יותר</strong> מהחודש הקודם (${fmt(total)} מול ${fmt(prevTotal)}).` });
           } else if (diffPct < -10) {
+            healthScore += 8;
+            healthNotes.push("ירידה בהוצאות מול חודש קודם");
             insights.push({ cls: "good", text: `<strong>כל הכבוד!</strong> הוצאת <strong>${Math.abs(diffPct).toFixed(1)}% פחות</strong> מהחודש הקודם — חיסכון של ${fmt(prevTotal - total)}.` });
           }
+
+          // Category-level spike / drop
+          const prevYM = getPrevMonthKey(selectedMonth);
+          const prevByCat = {};
+          allExpenses.filter(e => getMonthKey(e.date) === prevYM).forEach(e => {
+            prevByCat[e.category] = (prevByCat[e.category] || 0) + (Number(e.amount) || 0);
+          });
+          let biggestJump = null;
+          let biggestDrop = null;
+          Object.keys({ ...byCat, ...prevByCat }).forEach(catName => {
+            const cur = byCat[catName]?.sum || 0;
+            const prev = prevByCat[catName] || 0;
+            if (prev >= 100) {
+              const delta = cur - prev;
+              const pct = (delta / prev) * 100;
+              if (delta >= 150 && pct >= 25 && (!biggestJump || delta > biggestJump.delta)) {
+                biggestJump = { catName, cur, prev, delta, pct };
+              }
+              if (delta <= -150 && pct <= -20 && (!biggestDrop || delta < biggestDrop.delta)) {
+                biggestDrop = { catName, cur, prev, delta, pct };
+              }
+            }
+          });
+          if (biggestJump) {
+            insights.push({
+              cls: "warn",
+              text: `<strong>זינוק בקטגוריית ${escapeHtml(biggestJump.catName)}:</strong> עלייה של <strong>+${biggestJump.pct.toFixed(0)}%</strong> (+${fmt(biggestJump.delta)}) לעומת החודש הקודם.`
+            });
+          }
+          if (biggestDrop) {
+            insights.push({
+              cls: "good",
+              text: `<strong>חיסכון יפה ב-${escapeHtml(biggestDrop.catName)}:</strong> ירידה של <strong>${Math.abs(biggestDrop.pct).toFixed(0)}%</strong> (${fmt(Math.abs(biggestDrop.delta))} פחות מהחודש הקודם).`
+            });
+          }
         }
+
+        // 6) Outliers & Duplicates
         if (outliers.length) {
+          healthScore -= Math.min(8, outliers.length * 3);
           const biggest = [...outliers].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))[0];
           insights.push({
             cls: "danger",
@@ -1943,12 +2153,86 @@ END $$;`;
           });
         }
         if (duplicates.length) {
+          healthScore -= Math.min(6, duplicates.length * 2);
           insights.push({
             cls: "warn",
             text: `<strong>חשד לכפילות:</strong> נמצאו ${duplicates.length} שורות עם אותו תאריך ואותו בית עסק — שווה לבדוק למטה שלא הזנת פעמיים.`
           });
         }
-        // Small frequent expenses ("Latte factor")
+
+        // 7) Weekend vs Weekday & Peak Spending Day
+        if (count >= 4) {
+          const heDays = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+          const byDay = [0, 0, 0, 0, 0, 0, 0];
+          monthExpenses.forEach(e => {
+            if (!e.date) return;
+            const d = new Date(e.date + "T12:00:00");
+            if (!isNaN(d.getTime())) byDay[d.getDay()] += Number(e.amount) || 0;
+          });
+          const weekendSum = byDay[5] + byDay[6];
+          const weekendPct = total > 0 ? (weekendSum / total) * 100 : 0;
+          let peakDayIdx = 0;
+          for (let i = 1; i < 7; i++) if (byDay[i] > byDay[peakDayIdx]) peakDayIdx = i;
+          if (weekendPct >= 42) {
+            insights.push({
+              cls: "warn",
+              text: `<strong>אפקט סוף השבוע:</strong> ימי שישי-שבת מהווים <strong>${weekendPct.toFixed(0)}%</strong> מההוצאות שלך (${fmt(weekendSum)}) — יום השיא הוא יום <strong>${heDays[peakDayIdx]}</strong>.`
+            });
+          } else if (byDay[peakDayIdx] > 0) {
+            insights.push({
+              cls: "",
+              text: `<strong>יום ההוצאה הגבוה ביותר:</strong> יום <strong>${heDays[peakDayIdx]}</strong> מוביל עם <strong>${fmt(byDay[peakDayIdx])}</strong> (${total ? ((byDay[peakDayIdx] / total) * 100).toFixed(0) : 0}% מהתקופה).`
+            });
+          }
+        }
+
+        // 8) Repeat Vendor Drain (annualized impact)
+        const byVendorMonth = {};
+        monthExpenses.forEach(e => {
+          const name = (e.vendor || "").trim();
+          if (!name) return;
+          const k = name.toLowerCase();
+          if (!byVendorMonth[k]) byVendorMonth[k] = { name, count: 0, sum: 0 };
+          byVendorMonth[k].count += 1;
+          byVendorMonth[k].sum += Number(e.amount) || 0;
+        });
+        const repeatVendor = Object.values(byVendorMonth)
+          .filter(v => v.count >= 3)
+          .sort((a, b) => b.sum - a.sum)[0];
+        if (repeatVendor) {
+          insights.push({
+            cls: "tip",
+            text: `<strong>בית עסק תכוף:</strong> ביקרת <strong>${repeatVendor.count} פעמים</strong> ב-<strong>${escapeHtml(repeatVendor.name)}</strong> החודש בסך <strong>${fmt(repeatVendor.sum)}</strong> (בקצב שנתי של כ-<strong>${fmt(repeatVendor.sum * 12)}</strong>).`
+          });
+        }
+
+        // 9) Auto-detected recurring subscriptions not yet in appState.recurring
+        const existingRecurSet = new Set((appState.recurring || []).map(r => (r.vendor || "").trim().toLowerCase()));
+        const multiMonthVendors = {};
+        allExpenses.forEach(e => {
+          const name = (e.vendor || "").trim();
+          const ym = getMonthKey(e.date);
+          if (!name || !ym) return;
+          const k = name.toLowerCase();
+          if (existingRecurSet.has(k)) return;
+          if (!multiMonthVendors[k]) multiMonthVendors[k] = { name, category: e.category || "מנויים", spent_by: e.spent_by || "משותף", months: new Set(), amounts: [], day: Number((e.date || "").slice(8, 10)) || 1 };
+          multiMonthVendors[k].months.add(ym);
+          multiMonthVendors[k].amounts.push(Number(e.amount) || 0);
+        });
+        const detectedSub = Object.values(multiMonthVendors).find(v => {
+          if (v.months.size < 2) return false;
+          const avg = v.amounts.reduce((a, b) => a + b, 0) / v.amounts.length;
+          return avg > 0 && v.amounts.every(a => Math.abs(a - avg) <= avg * 0.15);
+        });
+        if (detectedSub) {
+          const avgAmt = Math.round((detectedSub.amounts.reduce((a, b) => a + b, 0) / detectedSub.amounts.length) * 100) / 100;
+          insights.push({
+            cls: "tip",
+            text: `<strong>זוהה חיוב חוזר אוטומטית:</strong> <strong>${escapeHtml(detectedSub.name)}</strong> (${fmt(avgAmt)}) מופיע ב-${detectedSub.months.size} חודשים שונים וטרם הוגדר בקבועות. <button type="button" class="insight-inline-btn" data-add-detected-recur="${escapeHtml(detectedSub.name)}" data-recur-cat="${escapeHtml(detectedSub.category)}" data-recur-amt="${avgAmt}" data-recur-day="${detectedSub.day}" data-recur-person="${escapeHtml(detectedSub.spent_by)}">➕ הוסף לקבועות</button>`
+          });
+        }
+
+        // 10) Small frequent expenses ("Latte factor")
         const smallOnes = monthExpenses.filter(e => (Number(e.amount) || 0) <= 60);
         const smallSum = smallOnes.reduce((s, e) => s + (Number(e.amount) || 0), 0);
         if (smallOnes.length >= 4 && smallSum >= 150) {
@@ -1957,12 +2241,39 @@ END $$;`;
             text: `<strong>אפקט ה״כסף הקטן״:</strong> ${smallOnes.length} הוצאות קטנות (עד ₪60) הצטברו יחד ל-<strong>${fmt(smallSum)}</strong> (${total ? ((smallSum / total) * 100).toFixed(0) : 0}% מהחודש).`
           });
         }
+
+        // 11) Concrete Annualized Saving Tip (top discretionary category)
+        const discretionaryNames = new Set(["אוכל", "בילויים", "קניות", "מנויים", "חופשות"]);
+        const topDiscretionary = catArr.find(c => discretionaryNames.has(c.name) && c.sum >= 250);
+        if (topDiscretionary) {
+          const saveMonthly = topDiscretionary.sum * 0.2;
+          insights.push({
+            cls: "tip",
+            text: `<strong>💡 פוטנציאל חיסכון מהיר:</strong> צמצום של 20% בקטגוריית <strong>${escapeHtml(topDiscretionary.name)}</strong> יחסוך לך <strong>${fmt(saveMonthly)}</strong> בחודש — כ-<strong>${fmt(saveMonthly * 12)}</strong> בשנה!`
+          });
+        }
+
+        // 12) Smart Forecast
         if (selectedMonth === getLocalMonthKey() && count >= 2) {
           insights.push({
             cls: "",
             text: `<strong>תחזית סוף חודש:</strong> צפי סיום החודש עומד על כ-<strong>${fmt(forecast)}</strong>${pendingRecurringSum > 0 ? ` (כולל ${fmt(pendingRecurringSum)} קבועות שטרם ירדו)` : ""}.`
           });
         }
+      }
+
+      // Render Financial Health Score badge
+      const scoreBadge = document.getElementById("healthScoreBadge");
+      if (monthExpenses.length > 0) {
+        const clampedScore = Math.min(100, Math.max(0, Math.round(healthScore)));
+        const scoreCls = clampedScore >= 80 ? "good" : clampedScore >= 55 ? "warn" : "danger";
+        const scoreEmoji = clampedScore >= 80 ? "🟢" : clampedScore >= 55 ? "🟡" : "🔴";
+        scoreBadge.className = `score-pill ${scoreCls}`;
+        scoreBadge.textContent = `${scoreEmoji} ציון חודשי: ${clampedScore}/100`;
+        scoreBadge.title = healthNotes.length ? `גורמים משפיעים: ${healthNotes.join(" · ")}` : "ציון בריאות פיננסית לחודש הנבחר";
+      } else {
+        scoreBadge.className = "score-pill hidden";
+        scoreBadge.textContent = "";
       }
 
       document.getElementById("insightsList").innerHTML = insights
@@ -3482,6 +3793,373 @@ END $$;`;
       }
     });
 
+    // One-click "Add detected subscription to Recurring" inside Insights
+    document.getElementById("insightsList").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-add-detected-recur]");
+      if (!btn) return;
+      const vendor = btn.dataset.addDetectedRecur;
+      const category = btn.dataset.recurCat || "מנויים";
+      const amount = parseFloat(btn.dataset.recurAmt) || 0;
+      const dayOfMonth = parseInt(btn.dataset.recurDay, 10) || 1;
+      const spent_by = btn.dataset.recurPerson || "משותף";
+      if (!vendor || amount <= 0) return;
+      if ((appState.recurring || []).some(r => (r.vendor || "").trim().toLowerCase() === vendor.toLowerCase())) {
+        return showToast("ההוצאה כבר קיימת ברשימת הקבועות", "warn");
+      }
+      appState.recurring.push({ id: uid("rec"), vendor, category, amount, dayOfMonth, spent_by, payment_method: "אשראי" });
+      saveAppState();
+      render();
+      showToast(`"${vendor}" נוסף להוצאות הקבועות! 🔁✅`, "success");
+    });
+
+    // Optional Google AI Studio (Gemini Free API) Insights & Q&A
+    const GEMINI_KEY_STORAGE = "expenses_gemini_api_key_local";
+    const GEMINI_PREFERRED_MODELS = [
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-4-hydrogen",
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-2.0-flash"
+    ];
+    let resolvedGeminiModel = null;
+
+    function getStoredGeminiKey() {
+      try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch (_e) { return ""; }
+    }
+
+    function refreshAiPanelUi() {
+      const key = getStoredGeminiKey();
+      const keyBox = document.getElementById("aiKeyConfigBox");
+      const actBox = document.getElementById("aiActionsBox");
+      const removeBtn = document.getElementById("removeGeminiKeyBtn");
+      const keyInput = document.getElementById("geminiApiKeyInput");
+      const modelLabel = document.getElementById("aiModelLabel");
+      if (!keyBox || !actBox) return;
+      if (key) {
+        keyBox.classList.add("hidden");
+        actBox.classList.remove("hidden");
+        removeBtn.classList.remove("hidden");
+        keyInput.value = "";
+        modelLabel.textContent = resolvedGeminiModel ? `מודל פעיל: ${resolvedGeminiModel}` : "מוכן לניתוח (זיהוי מודל אוטומטי)";
+      } else {
+        keyBox.classList.remove("hidden");
+        actBox.classList.add("hidden");
+        removeBtn.classList.add("hidden");
+        modelLabel.textContent = "";
+      }
+    }
+
+    async function resolveGeminiModel(apiKey) {
+      if (resolvedGeminiModel) return resolvedGeminiModel;
+      try {
+        const cached = sessionStorage.getItem("expenses_gemini_model_cache");
+        if (cached) {
+          resolvedGeminiModel = cached;
+          return cached;
+        }
+      } catch (_e) {}
+
+      try {
+        const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+          headers: { "x-goog-api-key": apiKey }
+        });
+        if (resp.ok) {
+          const json = await resp.json();
+          const available = (json.models || [])
+            .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+            .map(m => String(m.name || "").replace(/^models\//, ""));
+
+          for (const pref of GEMINI_PREFERRED_MODELS) {
+            if (available.includes(pref)) {
+              resolvedGeminiModel = pref;
+              break;
+            }
+          }
+          if (!resolvedGeminiModel) {
+            resolvedGeminiModel = available.find(n => n.includes("flash") && !n.includes("thinking") && !n.includes("image") && !n.includes("audio"))
+              || available.find(n => n.includes("flash") || n.includes("hydrogen"))
+              || available[0]
+              || GEMINI_PREFERRED_MODELS[0];
+          }
+          try { sessionStorage.setItem("expenses_gemini_model_cache", resolvedGeminiModel); } catch (_e) {}
+          refreshAiPanelUi();
+          return resolvedGeminiModel;
+        }
+      } catch (_e) {}
+
+      resolvedGeminiModel = GEMINI_PREFERRED_MODELS[0];
+      return resolvedGeminiModel;
+    }
+
+    function buildAnonymizedFinancialSnapshot() {
+      const selectedMonth = document.getElementById("monthFilter").value || getLocalMonthKey();
+      const monthExpenses = selectedMonth === "ALL"
+        ? allExpenses
+        : allExpenses.filter(e => getMonthKey(e.date) === selectedMonth);
+      const total = monthExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+      const byCat = {};
+      const byVendor = {};
+      const byPerson = { "אני": 0, "אשתי": 0, "משותף": 0 };
+      const byWeekday = { "ראשון": 0, "שני": 0, "שלישי": 0, "רביעי": 0, "חמישי": 0, "שישי": 0, "שבת": 0 };
+      const heDays = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+
+      monthExpenses.forEach(e => {
+        const amt = Number(e.amount) || 0;
+        if (!byCat[e.category]) byCat[e.category] = { sum: 0, count: 0 };
+        byCat[e.category].sum += amt;
+        byCat[e.category].count += 1;
+
+        const vName = (e.vendor || "כללי").trim().slice(0, 40);
+        if (!byVendor[vName]) byVendor[vName] = { sum: 0, count: 0, category: e.category };
+        byVendor[vName].sum += amt;
+        byVendor[vName].count += 1;
+
+        const who = byPerson[e.spent_by] !== undefined ? e.spent_by : "משותף";
+        byPerson[who] += amt;
+
+        if (e.date) {
+          const d = new Date(e.date + "T12:00:00");
+          if (!isNaN(d.getTime())) byWeekday[heDays[d.getDay()]] += amt;
+        }
+      });
+
+      const recentMonths = [];
+      const now = new Date();
+      for (let i = 3; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        const mSum = allExpenses.filter(e => getMonthKey(e.date) === ym).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        recentMonths.push({ month: ym, totalILS: Math.round(mSum) });
+      }
+
+      const topVendors = Object.entries(byVendor)
+        .map(([vendor, info]) => ({ vendor, category: info.category, count: info.count, totalILS: Math.round(info.sum) }))
+        .sort((a, b) => b.totalILS - a.totalILS)
+        .slice(0, 10);
+
+      const categories = Object.entries(byCat)
+        .map(([name, info]) => ({
+          category: name,
+          totalILS: Math.round(info.sum),
+          count: info.count,
+          budgetILS: Number(appState.categoryBudgets?.[name]) || 0
+        }))
+        .sort((a, b) => b.totalILS - a.totalILS);
+
+      return {
+        period: selectedMonth === "ALL" ? "כל התקופות" : formatMonthHe(selectedMonth),
+        currency: "ILS (₪)",
+        totalExpensesILS: Math.round(total),
+        transactionCount: monthExpenses.length,
+        overallMonthlyBudgetILS: Number(appState.overallBudget) || 0,
+        monthlyIncomeILS: Math.round(getMonthIncomes(selectedMonth)),
+        recurringMonthlyTotalILS: Math.round((appState.recurring || []).reduce((s, r) => s + (Number(r.amount) || 0), 0)),
+        coupleBreakdownILS: {
+          me: Math.round(byPerson["אני"]),
+          spouse: Math.round(byPerson["אשתי"]),
+          shared: Math.round(byPerson["משותף"]),
+          targetSplitMePct: mySplitPct
+        },
+        categories,
+        topVendors,
+        spendingByWeekdayILS: Object.fromEntries(Object.entries(byWeekday).map(([k, v]) => [k, Math.round(v)])),
+        recent4MonthsTrend: recentMonths,
+        savingsGoalsCount: (appState.goals || []).length
+      };
+    }
+
+    function translateGeminiError(status, message) {
+      const m = String(message || "").toLowerCase();
+      if (status === 400 || status === 401 || status === 403 || m.includes("api key")) {
+        return "מפתח ה-API לא תקין או חסר הרשאה. ודא שהעתקת מפתח תקין מ-Google AI Studio.";
+      }
+      if (status === 429 || m.includes("quota") || m.includes("rate")) {
+        return "הגעת למכסת הבקשות החינמית לדקה ב-Google AI Studio. המתן כדקה ונסה שוב.";
+      }
+      if (status === 404) {
+        resolvedGeminiModel = null;
+        try { sessionStorage.removeItem("expenses_gemini_model_cache"); } catch (_e) {}
+        return "המודל שנבחר אינו זמין כרגע — לחץ שוב והמערכת תאתר אוטומטית מודל פעיל.";
+      }
+      if (status >= 500) {
+        return "שרתי Google AI Studio עמוסים כרגע. נסה שוב בעוד כמה שניות.";
+      }
+      return "לא ניתן היה לקבל תשובה מ-Gemini כרגע. בדוק חיבור לאינטרנט ונסה שוב.";
+    }
+
+    async function callGeminiApi(promptText, expectJson = false) {
+      const apiKey = getStoredGeminiKey();
+      if (!apiKey) throw new Error("לא הוגדר מפתח Google AI Studio.");
+      const model = await resolveGeminiModel(apiKey);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+      const body = {
+        contents: [{ role: "user", parts: [{ text: promptText }] }],
+        generationConfig: {
+          temperature: 0.35,
+          maxOutputTokens: 1024
+        }
+      };
+      if (expectJson) {
+        body.generationConfig.responseMimeType = "application/json";
+      }
+
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify(body)
+      });
+
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(translateGeminiError(resp.status, data?.error?.message));
+      }
+      const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim() || "";
+      if (!text) throw new Error("התקבלה תשובה ריקה מהמודל. נסה שוב.");
+      return { text, model };
+    }
+
+    document.getElementById("toggleAiPanelBtn").addEventListener("click", () => {
+      const panel = document.getElementById("aiPanel");
+      const btn = document.getElementById("toggleAiPanelBtn");
+      const willShow = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !willShow);
+      btn.setAttribute("aria-expanded", willShow ? "true" : "false");
+      refreshAiPanelUi();
+    });
+
+    document.getElementById("toggleKeyConfigBtn").addEventListener("click", () => {
+      document.getElementById("aiKeyConfigBox").classList.toggle("hidden");
+    });
+
+    document.getElementById("saveGeminiKeyBtn").addEventListener("click", () => {
+      const input = document.getElementById("geminiApiKeyInput");
+      const val = input.value.trim();
+      if (val.length < 15) {
+        input.focus();
+        return showToast("נא להדביק מפתח Google AI Studio תקין", "warn");
+      }
+      try {
+        localStorage.setItem(GEMINI_KEY_STORAGE, val);
+        resolvedGeminiModel = null;
+        sessionStorage.removeItem("expenses_gemini_model_cache");
+      } catch (_e) {}
+      refreshAiPanelUi();
+      showToast("מפתח Google AI Studio נשמר בדפדפן שלך! ✨", "success");
+    });
+
+    document.getElementById("removeGeminiKeyBtn").addEventListener("click", () => {
+      try {
+        localStorage.removeItem(GEMINI_KEY_STORAGE);
+        sessionStorage.removeItem("expenses_gemini_model_cache");
+      } catch (_e) {}
+      resolvedGeminiModel = null;
+      document.getElementById("aiResultBox").textContent = "";
+      refreshAiPanelUi();
+      showToast("מפתח ה-API הוסר מהדפדפן ✅", "success");
+    });
+
+    document.getElementById("runGeminiBtn").addEventListener("click", async () => {
+      if (!allExpenses.length) return showToast("הוסף כמה הוצאות קודם כדי ש-Gemini יוכל לנתח", "warn");
+      const btn = document.getElementById("runGeminiBtn");
+      const resBox = document.getElementById("aiResultBox");
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = "⏳ מנתח עם Gemini...";
+      resBox.innerHTML = `<div class="empty">✨ שולח סיכום אנונימי ל-Gemini להפקת תובנות עומק...</div>`;
+
+      try {
+        const snapshot = buildAnonymizedFinancialSnapshot();
+        const prompt = `אתה יועץ כלכלת משפחה ישראלי חד, מעשי ותמציתי. כל הסכומים בשקלים (₪).
+נתח את סיכום ההוצאות האנונימי הבא והחזר JSON תקין בלבד (ללא טקסט מסביב) במבנה:
+{
+  "summary": "משפט סיכום אחד חד וברור על המצב החודשי",
+  "savingOpportunityMonthly": 500,
+  "insights": [
+    { "type": "danger|warn|good|tip", "title": "כותרת קצרה", "detail": "תובנה חדה ומעשית עם מספרים ב-₪" }
+  ],
+  "nextMonthPlan": "המלצת פעולה ממוקדת אחת קונקרטית לחודש הבא"
+}
+תן 4 תובנות מגוונות וקונקרטיות (אל תחזור על נתונים טריוויאליים בלי תובנה). התייחס לנתונים בלבד:
+${JSON.stringify(snapshot)}`;
+
+        const { text, model } = await callGeminiApi(prompt, true);
+        const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+        let parsed = null;
+        try { parsed = JSON.parse(cleaned); } catch (_e) {}
+
+        if (parsed && Array.isArray(parsed.insights)) {
+          const validTypes = new Set(["danger", "warn", "good", "tip"]);
+          const itemsHtml = parsed.insights.slice(0, 6).map(item => {
+            const cls = validTypes.has(item.type) ? item.type : "tip";
+            return `<div class="insight-item ${cls}"><strong>${escapeHtml(item.title || "תובנה")}:</strong> ${escapeHtml(item.detail || "")}</div>`;
+          }).join("");
+          const saveNum = Number(parsed.savingOpportunityMonthly) || 0;
+          resBox.innerHTML = `
+            ${parsed.summary ? `<div class="insight-item"><strong>✨ סיכום AI:</strong> ${escapeHtml(parsed.summary)}</div>` : ""}
+            ${itemsHtml}
+            ${parsed.nextMonthPlan ? `<div class="insight-item good"><strong>🎯 תוכנית לחודש הבא:</strong> ${escapeHtml(parsed.nextMonthPlan)}${saveNum > 0 ? ` (פוטנציאל חיסכון משוער: <strong>${fmt(saveNum)}/חודש</strong>)` : ""}</div>` : ""}
+            <div class="ai-meta"><span>מודל: ${escapeHtml(model)}</span><span>עודכן: ${new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}</span></div>
+          `;
+        } else {
+          resBox.innerHTML = `
+            <div class="insight-item tip" style="white-space:pre-line;">${escapeHtml(text)}</div>
+            <div class="ai-meta"><span>מודל: ${escapeHtml(model)}</span></div>
+          `;
+        }
+      } catch (err) {
+        console.error("Gemini analysis error:", err);
+        resBox.innerHTML = `<div class="insight-item danger">${escapeHtml(err.message || "שגיאה בניתוח AI")}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ הפק ניתוח עומק לחודש הנבחר";
+      }
+    });
+
+    document.getElementById("aiQuestionForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const input = document.getElementById("aiQuestionInput");
+      const q = input.value.trim();
+      if (!q) {
+        input.focus();
+        return showToast("כתוב שאלה ליועץ הפיננסי", "warn");
+      }
+      const btn = document.getElementById("askGeminiBtn");
+      const resBox = document.getElementById("aiResultBox");
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = "חושב...";
+
+      try {
+        const snapshot = buildAnonymizedFinancialSnapshot();
+        const prompt = `אתה יועץ כלכלת משפחה ישראלי. ענה בעברית ברורה, תמציתית ומעשית (עד 5 שורות או 4 נקודות קצרות) עם מספרים ב-₪ המבוססים אך ורק על הנתונים.
+שאלת המשתמש: "${q}"
+נתוני ההוצאות האנונימיים:
+${JSON.stringify(snapshot)}`;
+
+        const { text, model } = await callGeminiApi(prompt, false);
+        const answerCard = document.createElement("div");
+        answerCard.className = "insight-item tip";
+        answerCard.style.whiteSpace = "pre-line";
+        answerCard.innerHTML = `<strong>💬 ${escapeHtml(q)}</strong>\n${escapeHtml(text)}`;
+        resBox.prepend(answerCard);
+        input.value = "";
+        document.getElementById("aiModelLabel").textContent = `מודל פעיל: ${model}`;
+      } catch (err) {
+        console.error("Gemini Q&A error:", err);
+        showToast(err.message || "שגיאה בקבלת תשובה מ-Gemini", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "שאל";
+      }
+    });
+
     document.getElementById("loginForm").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const btn = document.getElementById("loginBtn");
@@ -3542,6 +4220,11 @@ END $$;`;
       document.getElementById("userSubtitle").textContent = "מסונכרן בענן (Supabase) · מאובטח פרטי";
       document.getElementById("expenseLog").textContent = "";
       document.getElementById("insightsList").textContent = "";
+      document.getElementById("healthScoreBadge").className = "score-pill hidden";
+      document.getElementById("healthScoreBadge").textContent = "";
+      document.getElementById("aiResultBox").textContent = "";
+      document.getElementById("aiPanel").classList.add("hidden");
+      document.getElementById("toggleAiPanelBtn").setAttribute("aria-expanded", "false");
       document.getElementById("categoryBars").textContent = "";
       document.getElementById("trendBars").textContent = "";
       document.getElementById("trendFooter").textContent = "";
@@ -3605,6 +4288,7 @@ END $$;`;
       const loadingEl = document.getElementById("loadingScreen");
       document.getElementById("expDate").value = getLocalDateStr();
       populateCategorySelects();
+      refreshAiPanelUi();
 
       if (SUPABASE_URL.includes("YOUR_SUPABASE") || SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) {
         loadingEl.classList.add("hidden");
