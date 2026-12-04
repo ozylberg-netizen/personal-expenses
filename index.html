@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>עוקב הוצאות חכם + מסקנות (₪)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --accent: #a78bfa;
+      --success: #34d399;
+      --danger: #f87171;
+      --warning: #fbbf24;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, #0b1120 0%, #0f172a 55%, #111827 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container { max-width: 1060px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 { margin: 0; font-size: 1.7rem; display: flex; align-items: center; gap: 10px; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      margin-bottom: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 800px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-2 .card { margin-bottom: 0; }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .field { flex: 1; min-width: 130px; margin-bottom: 12px; }
+
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--primary); }
+
+    .btn {
+      background: var(--primary);
+      color: #082f49;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #334155; }
+    .btn-success { background: #10b981; color: #022c22; }
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 6px 10px;
+      font-size: 0.84rem;
+    }
+    .btn-danger-ghost:hover { background: rgba(248, 113, 113, 0.12); }
+
+    .auth-box {
+      max-width: 440px;
+      margin: 48px auto;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat-label { color: var(--muted); font-size: 0.82rem; }
+    .stat-value { font-size: 1.45rem; font-weight: 800; margin-top: 4px; color: var(--primary); }
+    .stat-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    /* Insights */
+    .insight-list { display: flex; flex-direction: column; gap: 10px; }
+    .insight-item {
+      background: var(--bg);
+      border-right: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.94rem;
+      line-height: 1.5;
+    }
+    .insight-item.warn { border-right-color: var(--warning); background: rgba(251, 191, 36, 0.07); }
+    .insight-item.danger { border-right-color: var(--danger); background: rgba(248, 113, 113, 0.08); }
+    .insight-item.good { border-right-color: var(--success); background: rgba(52, 211, 153, 0.08); }
+
+    /* Category Bars */
+    .cat-row { margin-bottom: 12px; }
+    .cat-head { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px; }
+    .bar-track { background: var(--bg); height: 10px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.3s; }
+
+    /* Expense list */
+    .log-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+    .log-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .log-item.outlier { border-color: rgba(248, 113, 113, 0.5); }
+    .log-title { font-weight: 700; font-size: 0.98rem; }
+    .log-meta { color: var(--muted); font-size: 0.83rem; margin-top: 3px; }
+    .log-amount { font-weight: 800; font-size: 1.08rem; color: var(--warning); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .badge-cat { background: rgba(56, 189, 248, 0.14); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-outlier { background: rgba(248, 113, 113, 0.16); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.4); }
+    .badge-dup { background: rgba(251, 191, 36, 0.16); color: var(--warning); border: 1px solid rgba(251, 191, 36, 0.4); }
+
+    .hidden { display: none !important; }
+    .empty { color: var(--muted); text-align: center; padding: 18px; font-size: 0.92rem; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #022c22;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Auth Screen -->
+    <div id="authScreen" class="auth-box card hidden">
+      <h2 style="justify-content:center; font-size:1.35rem;">🔐 עוקב הוצאות אישי בענן</h2>
+      <p class="subtitle" style="text-align:center; margin-bottom:18px;">
+        מאובטח עם Supabase RLS (<code>auth.uid() = user_id</code>) — רק אתה רואה את הנתונים שלך.
+      </p>
+      <div class="field">
+        <label for="authEmail">אימייל</label>
+        <input type="email" id="authEmail" placeholder="name@example.com" />
+      </div>
+      <div class="field">
+        <label for="authPassword">סיסמה (לפחות 6 תווים)</label>
+        <input type="password" id="authPassword" placeholder="••••••••" />
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn" id="loginBtn" style="flex:1; justify-content:center;">התחבר</button>
+        <button class="btn btn-secondary" id="signupBtn" style="flex:1; justify-content:center;">הרשמה חדשה</button>
+      </div>
+      <p id="authMsg" style="color:var(--warning); font-size:0.86rem; text-align:center; margin-top:12px;"></p>
+    </div>
+
+    <!-- Setup Missing Notice -->
+    <div id="setupNotice" class="auth-box card hidden">
+      <h2 style="justify-content:center;">⚙️ חסר חיבור ל-Supabase</h2>
+      <p class="subtitle" style="text-align:center; line-height:1.6;">
+        הדבק את <strong>Project URL</strong> ואת ה-<strong>Publishable / anon key</strong> בקובץ <code>index.html</code> (בשורות <code>SUPABASE_URL</code> ו-<code>SUPABASE_ANON_KEY</code>).
+      </p>
+    </div>
+
+    <!-- Main App -->
+    <div id="appScreen" class="hidden">
+      <header>
+        <div>
+          <h1>📊 עוקב הוצאות חכם + מסקנות</h1>
+          <div class="subtitle" id="userSubtitle">מסונכרן בענן (Supabase) · מאובטח פרטי</div>
+        </div>
+        <div class="header-actions">
+          <select id="monthFilter" style="width:auto; padding:8px 12px;"></select>
+          <button class="btn btn-secondary" id="exportCsvBtn">⬇️ ייצוא CSV</button>
+          <button class="btn btn-danger-ghost" id="logoutBtn">התנתק</button>
+        </div>
+      </header>
+
+      <!-- KPI Stats -->
+      <div class="stats-bar">
+        <div class="stat">
+          <div class="stat-label">סה״כ הוצאות בחודש הנבחר</div>
+          <div class="stat-value" id="statTotal">₪0.00</div>
+          <div class="stat-sub" id="statDelta">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">מספר עסקאות</div>
+          <div class="stat-value" id="statCount">0</div>
+          <div class="stat-sub" id="statAvgTx">ממוצע לעסקה: ₪0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">תחזית סוף חודש</div>
+          <div class="stat-value" id="statForecast" style="color:var(--accent);">₪0</div>
+          <div class="stat-sub" id="statDailyRate">קצב יומי: ₪0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">הקטגוריה הגדולה ביותר</div>
+          <div class="stat-value" id="statTopCat" style="color:var(--warning); font-size:1.2rem;">—</div>
+          <div class="stat-sub" id="statTopCatPct">0% מהחודש</div>
+        </div>
+      </div>
+
+      <!-- Insights + Categories -->
+      <div class="grid-2">
+        <section class="card">
+          <h2>🧠 מסקנות אוטומטיות (תובנות חכמות)</h2>
+          <div class="insight-list" id="insightsList"></div>
+        </section>
+
+        <section class="card">
+          <h2>📈 התפלגות לפי קטגוריות</h2>
+          <div id="categoryBars"></div>
+        </section>
+      </div>
+
+      <!-- Add Expense -->
+      <section class="card">
+        <h2>➕ הוספת הוצאה חדשה</h2>
+        <div class="row" style="align-items:flex-end;">
+          <div class="field">
+            <label for="expDate">תאריך</label>
+            <input type="date" id="expDate" />
+          </div>
+          <div class="field">
+            <label for="expCategory">קטגוריה</label>
+            <select id="expCategory">
+              <option value="אוכל">🍔 אוכל</option>
+              <option value="סופר">🛒 סופר</option>
+              <option value="תחבורה">🚗 תחבורה</option>
+              <option value="מנויים">📺 מנויים</option>
+              <option value="בילויים">🎉 בילויים</option>
+              <option value="קניות">🛍️ קניות</option>
+              <option value="חשבונות">💡 חשבונות</option>
+              <option value="אחר">📦 אחר</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="expVendor">בית עסק / תיאור</label>
+            <input type="text" id="expVendor" placeholder="למשל: רמי לוי, קפה, דלק..." />
+          </div>
+          <div class="field" style="max-width:140px;">
+            <label for="expAmount">סכום (₪)</label>
+            <input type="number" id="expAmount" min="0" step="0.01" placeholder="0.00" />
+          </div>
+          <div class="field" style="max-width:130px;">
+            <label for="expSpentBy">מי הוציא?</label>
+            <select id="expSpentBy">
+              <option value="משותף">👥 משותף</option>
+              <option value="אני">👤 אני</option>
+              <option value="אשתי">👤 אשתי</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="expNotes">הערה (אופציונלי)</label>
+            <input type="text" id="expNotes" placeholder="פירוט קצר..." />
+          </div>
+          <div style="margin-bottom:12px;">
+            <button class="btn" id="addExpenseBtn">שמור בענן</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Expense History -->
+      <section class="card">
+        <h2>
+          <span>📒 רשימת הוצאות (עם סימון חריגים וכפילויות)</span>
+          <div class="row" style="gap:8px;">
+            <select id="personFilter" style="width:auto; padding:6px 12px; font-size:0.86rem;">
+              <option value="ALL">כולם (אני + אשתי + משותף)</option>
+              <option value="משותף">👥 משותף</option>
+              <option value="אני">👤 אני</option>
+              <option value="אשתי">👤 אשתי</option>
+            </select>
+            <select id="catFilter" style="width:auto; padding:6px 12px; font-size:0.86rem;">
+              <option value="ALL">כל הקטגוריות</option>
+            </select>
+          </div>
+        </h2>
+        <div class="log-list" id="expenseLog"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">נשמר! ✅</div>
+
+  <script>
+    // =========================================================================
+    // Paste ONLY your Supabase Project URL and Publishable (anon) Key below.
+    // NEVER paste a service_role / secret key!
+    // =========================================================================
+    const SUPABASE_URL = "https://wglpsjdqpssrghpgdbue.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_TpiKke3WZ6vgmZ48SEB0Og_eB7fIUZc";
+
+    let sb = null;
+    let currentUser = null;
+    let allExpenses = [];
+
+    function fmt(n) {
+      return `₪${Number(n || 0).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function getMonthKey(dateStr) {
+      return (dateStr || "").slice(0, 7); // YYYY-MM
+    }
+
+    function getPrevMonthKey(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      const d = new Date(y, m - 2, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    async function loadExpenses() {
+      const { data, error } = await sb
+        .from("expenses")
+        .select("*")
+        .order("date", { ascending: false })
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        showToast("שגיאה בטעינה: " + error.message);
+        return;
+      }
+      allExpenses = data || [];
+      populateMonths();
+      render();
+    }
+
+    function populateMonths() {
+      const sel = document.getElementById("monthFilter");
+      const prev = sel.value;
+      const nowYM = new Date().toISOString().slice(0, 7);
+      const months = new Set([nowYM]);
+      allExpenses.forEach(e => { if (e.date) months.add(getMonthKey(e.date)); });
+      const sorted = Array.from(months).sort().reverse();
+
+      sel.innerHTML = `<option value="ALL">כל התקופות</option>` +
+        sorted.map(m => `<option value="${m}">${m}</option>`).join("");
+
+      if (prev && (prev === "ALL" || sorted.includes(prev))) sel.value = prev;
+      else sel.value = nowYM;
+    }
+
+    function render() {
+      const selectedMonth = document.getElementById("monthFilter").value;
+      const catFilterEl = document.getElementById("catFilter");
+      const prevCat = catFilterEl.value;
+
+      const monthExpenses = selectedMonth === "ALL"
+        ? allExpenses
+        : allExpenses.filter(e => getMonthKey(e.date) === selectedMonth);
+
+      // Categories filter options
+      const cats = Array.from(new Set(monthExpenses.map(e => e.category))).sort();
+      catFilterEl.innerHTML = `<option value="ALL">כל הקטגוריות</option>` +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (prevCat === "ALL" || cats.includes(prevCat)) catFilterEl.value = prevCat;
+
+      // Totals & stats
+      const total = monthExpenses.reduce((s, e) => s + Number(e.amount), 0);
+      const count = monthExpenses.length;
+      const avgTx = count ? total / count : 0;
+
+      document.getElementById("statTotal").textContent = fmt(total);
+      document.getElementById("statCount").textContent = count;
+      document.getElementById("statAvgTx").textContent = `ממוצע לעסקה: ${fmt(avgTx)}`;
+
+      // Category aggregation & averages
+      const byCat = {};
+      monthExpenses.forEach(e => {
+        if (!byCat[e.category]) byCat[e.category] = { sum: 0, count: 0 };
+        byCat[e.category].sum += Number(e.amount);
+        byCat[e.category].count += 1;
+      });
+      const catArr = Object.entries(byCat)
+        .map(([name, v]) => ({ name, sum: v.sum, count: v.count, avg: v.sum / v.count, pct: total ? (v.sum / total) * 100 : 0 }))
+        .sort((a, b) => b.sum - a.sum);
+
+      if (catArr.length) {
+        document.getElementById("statTopCat").textContent = catArr[0].name;
+        document.getElementById("statTopCatPct").textContent = `${catArr[0].pct.toFixed(1)}% (${fmt(catArr[0].sum)})`;
+      } else {
+        document.getElementById("statTopCat").textContent = "—";
+        document.getElementById("statTopCatPct").textContent = "0% מהחודש";
+      }
+
+      // Month-over-month delta & forecast
+      let deltaText = "בחר חודש להשוואה";
+      let prevTotal = 0;
+      let forecast = total;
+      let dailyRate = 0;
+
+      if (selectedMonth !== "ALL") {
+        const prevYM = getPrevMonthKey(selectedMonth);
+        prevTotal = allExpenses.filter(e => getMonthKey(e.date) === prevYM).reduce((s, e) => s + Number(e.amount), 0);
+        if (prevTotal > 0) {
+          const diffPct = ((total - prevTotal) / prevTotal) * 100;
+          const arrow = diffPct >= 0 ? "📈 עלייה" : "📉 ירידה";
+          deltaText = `${arrow} של ${Math.abs(diffPct).toFixed(1)}% מול ${prevYM}`;
+        } else {
+          deltaText = `אין נתונים בחודש הקודם (${prevYM})`;
+        }
+
+        const [y, m] = selectedMonth.split("-").map(Number);
+        const daysInMonth = new Date(y, m, 0).getDate();
+        const now = new Date();
+        const isCurrentMonth = selectedMonth === now.toISOString().slice(0, 7);
+        const daysPassed = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth;
+        dailyRate = total / daysPassed;
+        forecast = dailyRate * daysInMonth;
+      }
+
+      document.getElementById("statDelta").textContent = deltaText;
+      document.getElementById("statForecast").textContent = fmt(forecast);
+      document.getElementById("statDailyRate").textContent = `קצב יומי: ${fmt(dailyRate)}`;
+
+      // Detect duplicates (same date + vendor) & high outliers (> 1.4x category avg, when cat count >= 2)
+      const dupCounter = {};
+      monthExpenses.forEach(e => {
+        const k = `${e.date}|${(e.vendor || "").trim().toLowerCase()}`;
+        dupCounter[k] = (dupCounter[k] || 0) + 1;
+      });
+
+      const outliers = [];
+      const duplicates = [];
+      monthExpenses.forEach(e => {
+        const k = `${e.date}|${(e.vendor || "").trim().toLowerCase()}`;
+        if (dupCounter[k] > 1) duplicates.push(e);
+        const catInfo = byCat[e.category];
+        if (catInfo && catInfo.count >= 2 && Number(e.amount) > 1.4 * (catInfo.sum / catInfo.count)) {
+          outliers.push(e);
+        }
+      });
+
+      // Build Smart Insights
+      const insights = [];
+      if (!monthExpenses.length) {
+        insights.push({ cls: "", text: "הוסף 2–3 הוצאות כדי שמנוע המסקנות יתחיל לזהות דפוסים, חריגים ותחזית חודשית." });
+      } else {
+        if (catArr.length) {
+          const top = catArr[0];
+          insights.push({
+            cls: top.pct >= 45 ? "warn" : "",
+            text: `<strong>מוקד ההוצאה הראשי:</strong> קטגוריית <strong>${escapeHtml(top.name)}</strong> מהווה <strong>${top.pct.toFixed(1)}%</strong> מסך ההוצאות (${fmt(top.sum)} ב-${top.count} עסקאות).`
+          });
+        }
+        if (selectedMonth !== "ALL" && prevTotal > 0) {
+          const diffPct = ((total - prevTotal) / prevTotal) * 100;
+          if (diffPct > 15) {
+            insights.push({ cls: "danger", text: `<strong>עלייה חדה:</strong> הוצאת <strong>${diffPct.toFixed(1)}% יותר</strong> מהחודש הקודם (${fmt(total)} מול ${fmt(prevTotal)}).` });
+          } else if (diffPct < -10) {
+            insights.push({ cls: "good", text: `<strong>כל הכבוד!</strong> הוצאת <strong>${Math.abs(diffPct).toFixed(1)}% פחות</strong> מהחודש הקודם — חיסכון של ${fmt(prevTotal - total)}.` });
+          }
+        }
+        if (outliers.length) {
+          const biggest = [...outliers].sort((a, b) => Number(b.amount) - Number(a.amount))[0];
+          insights.push({
+            cls: "danger",
+            text: `<strong>זוהו ${outliers.length} הוצאות חריגות</strong> (מעל 40% מממוצע הקטגוריה) — הבולטת: <strong>${escapeHtml(biggest.vendor)}</strong> (${fmt(biggest.amount)} ב-${escapeHtml(biggest.category)}).`
+          });
+        }
+        if (duplicates.length) {
+          insights.push({
+            cls: "warn",
+            text: `<strong>חשד לכפילות:</strong> נמצאו ${duplicates.length} שורות עם אותו תאריך ואותו בית עסק — שווה לבדוק למטה שלא הזנת פעמיים.`
+          });
+        }
+        // Small frequent expenses ("Latte factor")
+        const smallOnes = monthExpenses.filter(e => Number(e.amount) <= 60);
+        const smallSum = smallOnes.reduce((s, e) => s + Number(e.amount), 0);
+        if (smallOnes.length >= 4 && smallSum >= 150) {
+          insights.push({
+            cls: "warn",
+            text: `<strong>אפקט ה״כסף הקטן״:</strong> ${smallOnes.length} הוצאות קטנות (עד ₪60) הצטברו יחד ל-<strong>${fmt(smallSum)}</strong> (${((smallSum / total) * 100).toFixed(0)}% מהחודש).`
+          });
+        }
+        if (selectedMonth === new Date().toISOString().slice(0, 7) && count >= 2) {
+          insights.push({
+            cls: "",
+            text: `<strong>תחזית סוף חודש:</strong> בקצב הנוכחי (${fmt(dailyRate)} ליום) תסיים את החודש סביב <strong>${fmt(forecast)}</strong>.`
+          });
+        }
+      }
+
+      document.getElementById("insightsList").innerHTML = insights
+        .map(i => `<div class="insight-item ${i.cls}">${i.text}</div>`)
+        .join("");
+
+      // Category bars
+      const barsEl = document.getElementById("categoryBars");
+      if (!catArr.length) {
+        barsEl.innerHTML = `<div class="empty">אין עדיין הוצאות להצגה.</div>`;
+      } else {
+        barsEl.innerHTML = catArr.map(c => `
+          <div class="cat-row">
+            <div class="cat-head">
+              <span><strong>${escapeHtml(c.name)}</strong> (${c.count})</span>
+              <span><strong>${fmt(c.sum)}</strong> · ${c.pct.toFixed(1)}%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.max(3, c.pct)}%"></div></div>
+          </div>
+        `).join("");
+      }
+
+      // Expense log
+      const activeCat = catFilterEl.value;
+      const activePerson = document.getElementById("personFilter").value;
+      const visible = monthExpenses
+        .filter(e => activeCat === "ALL" || e.category === activeCat)
+        .filter(e => activePerson === "ALL" || (e.spent_by || "משותף") === activePerson);
+      const logEl = document.getElementById("expenseLog");
+      if (!visible.length) {
+        logEl.innerHTML = `<div class="empty">אין הוצאות בחתך שנבחר.</div>`;
+      } else {
+        logEl.innerHTML = visible.map(e => {
+          const k = `${e.date}|${(e.vendor || "").trim().toLowerCase()}`;
+          const isDup = dupCounter[k] > 1;
+          const catInfo = byCat[e.category];
+          const isOutlier = catInfo && catInfo.count >= 2 && Number(e.amount) > 1.4 * (catInfo.sum / catInfo.count);
+          const who = e.spent_by || "משותף";
+          return `
+            <div class="log-item ${isOutlier ? "outlier" : ""}">
+              <div>
+                <div class="log-title">
+                  ${escapeHtml(e.vendor)}
+                  <span class="badge badge-cat">${escapeHtml(e.category)}</span>
+                  <span class="badge" style="background:rgba(167,139,250,0.16);color:#c4b5fd;border:1px solid rgba(167,139,250,0.4);">👤 ${escapeHtml(who)}</span>
+                  ${isOutlier ? `<span class="badge badge-outlier">🚨 חריג גבוה</span>` : ""}
+                  ${isDup ? `<span class="badge badge-dup">⚠️ כפילות אפשרית</span>` : ""}
+                </div>
+                <div class="log-meta">📅 ${escapeHtml(e.date)}${e.notes ? " · 📝 " + escapeHtml(e.notes) : ""}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="log-amount">${fmt(e.amount)}</span>
+                <button class="btn btn-danger-ghost" onclick="deleteExpense('${e.id}')">🗑️</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    window.deleteExpense = async function(id) {
+      if (!confirm("למחוק את ההוצאה הזו?")) return;
+      const { error } = await sb.from("expenses").delete().eq("id", id);
+      if (error) return showToast("שגיאה במחיקה: " + error.message);
+      showToast("נמחק ✅");
+      loadExpenses();
+    };
+
+    document.getElementById("addExpenseBtn").addEventListener("click", async () => {
+      const date = document.getElementById("expDate").value || new Date().toISOString().slice(0, 10);
+      const category = document.getElementById("expCategory").value;
+      const vendor = document.getElementById("expVendor").value.trim();
+      const amount = parseFloat(document.getElementById("expAmount").value);
+      const spent_by = document.getElementById("expSpentBy").value;
+      const notes = document.getElementById("expNotes").value.trim();
+
+      if (!vendor) return showToast("נא להזין בית עסק / תיאור");
+      if (!amount || amount <= 0) return showToast("נא להזין סכום חיובי");
+
+      const { error } = await sb.from("expenses").insert([{
+        user_id: currentUser.id,
+        date,
+        category,
+        vendor,
+        amount,
+        spent_by,
+        notes
+      }]);
+
+      if (error) return showToast("שגיאה בשמירה: " + error.message);
+      document.getElementById("expVendor").value = "";
+      document.getElementById("expAmount").value = "";
+      document.getElementById("expNotes").value = "";
+      showToast("נשמר בענן! ☁️✅");
+      loadExpenses();
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const header = "Date,Category,Vendor,Amount,SpentBy,Notes";
+      const rows = allExpenses.map(e =>
+        [e.date, e.category, `"${(e.vendor || "").replace(/"/g, '""')}"`, e.amount, e.spent_by || "משותף", `"${(e.notes || "").replace(/"/g, '""')}"`].join(",")
+      );
+      const blob = new Blob(["\uFEFF" + [header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `my_expenses_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+
+    document.getElementById("monthFilter").addEventListener("change", render);
+    document.getElementById("catFilter").addEventListener("change", render);
+    document.getElementById("personFilter").addEventListener("change", render);
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const msg = document.getElementById("authMsg");
+      msg.textContent = "מתחבר...";
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) msg.textContent = "שגיאה: " + error.message;
+      else msg.textContent = "";
+    });
+
+    document.getElementById("signupBtn").addEventListener("click", async () => {
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const msg = document.getElementById("authMsg");
+      msg.textContent = "יוצר חשבון...";
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) msg.textContent = "שגיאה: " + error.message;
+      else if (data.user && !data.session) msg.textContent = "נשלח מייל אימות לכתובת שלך — אשר אותו ואז לחץ 'התחבר'!";
+      else msg.textContent = "";
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await sb.auth.signOut();
+    });
+
+    async function init() {
+      document.getElementById("expDate").value = new Date().toISOString().slice(0, 10);
+
+      if (SUPABASE_URL.includes("YOUR_SUPABASE") || SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) {
+        document.getElementById("setupNotice").classList.remove("hidden");
+        return;
+      }
+
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      sb.auth.onAuthStateChange((_event, session) => {
+        currentUser = session?.user || null;
+        if (currentUser) {
+          document.getElementById("authScreen").classList.add("hidden");
+          document.getElementById("appScreen").classList.remove("hidden");
+          document.getElementById("userSubtitle").textContent = `מחובר כ-${currentUser.email} · מאובטח פרטי בענן (RLS)`;
+          loadExpenses();
+        } else {
+          document.getElementById("appScreen").classList.add("hidden");
+          document.getElementById("authScreen").classList.remove("hidden");
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
