@@ -139,7 +139,7 @@ async function callGemini(
     contents: [{ role: "user", parts: [{ text: promptText }] }],
     generationConfig: {
       temperature: 0.35,
-      maxOutputTokens: 1024,
+      maxOutputTokens: 4096,
       ...(expectJson ? { responseMimeType: "application/json" } : {}),
     },
   };
@@ -167,6 +167,7 @@ async function callGemini(
   }
 
   const text = (data?.candidates?.[0]?.content?.parts || [])
+    .filter((p: { thought?: boolean; text?: string }) => !p.thought && typeof p.text === "string")
     .map((p: { text?: string }) => p.text || "")
     .join("")
     .trim();

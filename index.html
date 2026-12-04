@@ -3800,7 +3800,8 @@ END $$;`;
       showToast(`"${vendor}" נוסף להוצאות הקבועות! 🔁✅`, "success");
     });
 
-    // Secure Server-Side Gemini AI (via Supabase Edge Function "gemini-insights" — zero keys in browser)
+    // Secure Server-Side Gemini AI (via Supabase Edge Function "swift-action" — zero keys in browser)
+    const GEMINI_EDGE_FUNCTION = "swift-action";
     function cleanupLegacyBrowserKeys() {
       try {
         localStorage.removeItem("expenses_gemini_api_key_local");
@@ -3890,7 +3891,7 @@ END $$;`;
       if (!sb || !currentUser) {
         throw new Error("יש להתחבר לחשבון לפני הפעלת ניתוח AI.");
       }
-      const { data, error } = await sb.functions.invoke("gemini-insights", { body: payload });
+      const { data, error } = await sb.functions.invoke(GEMINI_EDGE_FUNCTION, { body: payload });
       if (error) {
         let serverMsg = "";
         try {
@@ -3902,9 +3903,9 @@ END $$;`;
         if (serverMsg) throw new Error(serverMsg);
         const raw = String(error.message || "").toLowerCase();
         if (raw.includes("failed to send") || raw.includes("404") || raw.includes("not found")) {
-          throw new Error("פונקציית השרת gemini-insights עדיין לא פורסה ב-Supabase Edge Functions. הדבק ופרוס אותה פעם אחת ב-Supabase Dashboard.");
+          throw new Error(`פונקציית השרת ${GEMINI_EDGE_FUNCTION} לא נמצאה או לא זמינה ב-Supabase Edge Functions.`);
         }
-        throw new Error("לא ניתן לתקשר עם שרת ה-AI כרגע. בדוק חיבור אינטרנט ושהפונקציה gemini-insights פרוסה.");
+        throw new Error(`לא ניתן לתקשר עם שרת ה-AI כרגע. בדוק חיבור אינטרנט ושהפונקציה ${GEMINI_EDGE_FUNCTION} פרוסה.`);
       }
       if (data?.error) throw new Error(data.error);
       return data || {};
