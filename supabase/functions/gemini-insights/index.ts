@@ -20,7 +20,7 @@ const PREFERRED_MODELS = [
   "gemini-2.0-flash",
 ];
 
-let cachedModel: string | null = null;
+let cachedModels: string[] | null = null;
 const rateBuckets = new Map<string, number[]>();
 
 function corsHeadersFor(origin: string | null): Record<string, string> {
@@ -59,11 +59,12 @@ function checkRateLimit(userId: string): boolean {
   return true;
 }
 
-async function resolveFreeFlashModel(apiKey: string, forceRefresh = false): Promise<string> {
-  if (cachedModel && !forceRefresh) return cachedModel;
+async function resolveFreeFlashModels(apiKey: string, forceRefresh = false): Promise<string[]> {
+  if (cachedModels && cachedModels.length && !forceRefresh) return cachedModels;
   try {
     const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
       headers: { "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(10_000),
     });
     if (resp.ok) {
       const json = await resp.json();
@@ -74,31 +75,32 @@ async function resolveFreeFlashModel(apiKey: string, forceRefresh = false): Prom
         )
         .map((m: { name?: string }) => String(m.name || "").replace(/^models\//, ""));
 
+      const ordered: string[] = [];
       for (const pref of PREFERRED_MODELS) {
-        if (available.includes(pref)) {
-          cachedModel = pref;
-          return cachedModel;
+        if (available.includes(pref) && !ordered.includes(pref)) ordered.push(pref);
+      }
+      for (const name of available) {
+        if (
+          !ordered.includes(name) &&
+          (name.includes("flash") || name.includes("hydrogen")) &&
+          !name.includes("thinking") &&
+          !name.includes("image") &&
+          !name.includes("audio") &&
+          !name.includes("tts")
+        ) {
+          ordered.push(name);
         }
       }
-      const fallback =
-        available.find((n) =>
-          n.includes("flash") &&
-          !n.includes("thinking") &&
-          !n.includes("image") &&
-          !n.includes("audio")
-        ) ||
-        available.find((n) => n.includes("flash") || n.includes("hydrogen")) ||
-        available[0];
-      if (fallback) {
-        cachedModel = fallback;
-        return cachedModel;
+      if (ordered.length) {
+        cachedModels = ordered.slice(0, 4);
+        return cachedModels;
       }
     }
   } catch {
     // Fall back to default model list below
   }
-  cachedModel = PREFERRED_MODELS[0];
-  return cachedModel;
+  cachedModels = PREFERRED_MODELS.slice(0, 4);
+  return cachedModels;
 }
 
 function sanitizeSnapshot(raw: unknown): Record<string, unknown> {
@@ -130,11 +132,8 @@ async function callGemini(
   apiKey: string,
   promptText: string,
   expectJson: boolean,
-  forceRefresh = false,
 ): Promise<{ ok: boolean; status: number; text?: string; model?: string; errorMessage?: string }> {
-  const model = await resolveFreeFlashModel(apiKey, forceRefresh);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-
+  const models = await resolveFreeFlashModels(apiKey);
   const body: Record<string, unknown> = {
     contents: [{ role: "user", parts: [{ text: promptText }] }],
     generationConfig: {
@@ -144,38 +143,53 @@ async function callGemini(
     },
   };
 
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-    },
-    body: JSON.stringify(body),
-  });
+  let lastStatus = 503;
+  let lastError = "Gemini request failed";
 
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) {
-    if (resp.status === 404 && !forceRefresh) {
-      cachedModel = null;
-      return callGemini(apiKey, promptText, expectJson, true);
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    try {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(25_000),
+      });
+
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        lastStatus = resp.status;
+        lastError = String(data?.error?.message || "Gemini request failed");
+        // Retry next free model on transient overload, rate-limit, or missing model
+        if (resp.status === 404 || resp.status === 429 || resp.status >= 500) {
+          continue;
+        }
+        return { ok: false, status: resp.status, errorMessage: lastError };
+      }
+
+      const text = (data?.candidates?.[0]?.content?.parts || [])
+        .filter((p: { thought?: boolean; text?: string }) => !p.thought && typeof p.text === "string")
+        .map((p: { text?: string }) => p.text || "")
+        .join("")
+        .trim();
+
+      if (text) {
+        return { ok: true, status: 200, text, model };
+      }
+      lastStatus = 502;
+      lastError = "Empty response from model";
+    } catch {
+      lastStatus = 503;
+      lastError = "Model request timed out";
     }
-    return {
-      ok: false,
-      status: resp.status,
-      errorMessage: String(data?.error?.message || "Gemini request failed"),
-    };
   }
 
-  const text = (data?.candidates?.[0]?.content?.parts || [])
-    .filter((p: { thought?: boolean; text?: string }) => !p.thought && typeof p.text === "string")
-    .map((p: { text?: string }) => p.text || "")
-    .join("")
-    .trim();
-
-  if (!text) {
-    return { ok: false, status: 502, errorMessage: "Empty response from model" };
-  }
-  return { ok: true, status: 200, text, model };
+  // Clear cache so next call refreshes model list
+  cachedModels = null;
+  return { ok: false, status: lastStatus, errorMessage: lastError };
 }
 
 Deno.serve(async (req: Request) => {
