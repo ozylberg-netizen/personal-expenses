@@ -12,13 +12,17 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' font-weight='bold' fill='%2338bdf8'%3E%E2%82%AA%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f172a'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='100' font-weight='bold' fill='%2338bdf8'%3E%E2%82%AA%3C/text%3E%3C/svg%3E" />
   <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D7%A2%D7%95%D7%A7%D7%91%20%D7%94%D7%95%D7%A6%D7%90%D7%95%D7%AA%20%D7%97%D7%9B%D7%9D%22%2C%22short_name%22%3A%22%D7%94%D7%95%D7%A6%D7%90%D7%95%D7%AA%20%E2%82%AA%22%2C%22dir%22%3A%22rtl%22%2C%22lang%22%3A%22he%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0" defer></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #273549;
-      --border: #334155;
+      --bg: #0b101b;
+      --bg-grad: radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.14), transparent 36%), radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.12), transparent 34%), linear-gradient(160deg, #070b14 0%, #0b101b 55%, #0f172a 100%);
+      --surface: #131c2e;
+      --surface-2: #1c2840;
+      --border: #26344f;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #38bdf8;
@@ -27,21 +31,41 @@
       --success: #34d399;
       --danger: #f87171;
       --warning: #fbbf24;
-      --radius: 14px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+      --radius: 16px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-grad: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.08), transparent 38%), radial-gradient(circle at 85% 8%, rgba(14, 165, 233, 0.08), transparent 36%), linear-gradient(160deg, #f8fafc 0%, #f1f5f9 100%);
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --accent: #7c3aed;
+      --success: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --shadow: 0 6px 22px rgba(15, 23, 42, 0.06);
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: linear-gradient(160deg, #0b1120 0%, #0f172a 55%, #111827 100%);
+      font-family: 'Heebo', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-grad);
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
-      padding: 24px 16px 48px;
+      padding: 22px 16px 88px;
+      transition: background 0.25s, color 0.25s;
     }
 
-    .container { max-width: 1060px; margin: 0 auto; }
+    .container { max-width: 1100px; margin: 0 auto; }
 
     header {
       display: flex;
@@ -49,15 +73,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      margin-bottom: 22px;
-      padding-bottom: 16px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
     }
 
-    h1 { margin: 0; font-size: 1.7rem; display: flex; align-items: center; gap: 10px; }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    h1 { margin: 0; font-size: 1.65rem; font-weight: 900; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
 
-    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .card {
       background: var(--surface);
@@ -747,8 +771,273 @@
     .btn-ai:hover { opacity: 0.92; }
     .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
 
+    /* Modern Fintech Visual Polish */
+    .card { box-shadow: var(--shadow); }
+    .stat { box-shadow: var(--shadow); transition: transform 0.16s, border-color 0.16s; }
+    .stat:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .stat-value, .log-amount, .couple-box-val, .donut-center-val { font-variant-numeric: tabular-nums; }
+    [data-theme="light"] .btn { color: #ffffff; }
+    [data-theme="light"] .btn-secondary { color: var(--text); background: var(--surface-2); }
+    [data-theme="light"] .btn-secondary:hover { background: #e2e8f0; }
+    [data-theme="light"] .btn-danger-ghost { color: var(--danger); background: rgba(220, 38, 38, 0.06); border-color: rgba(220, 38, 38, 0.35); }
+    [data-theme="light"] .btn-edit-ghost { color: var(--primary); background: rgba(2, 132, 199, 0.06); border-color: rgba(2, 132, 199, 0.35); }
+    [data-theme="light"] .nav-tab.active { color: #ffffff; }
+    [data-theme="light"] .badge-person { color: #6d28d9; background: rgba(124, 58, 237, 0.1); }
+    [data-theme="light"] .badge-pay { color: #047857; background: rgba(5, 150, 105, 0.1); }
+    [data-theme="light"] .settlement-result { color: #5b21b6; }
+    [data-theme="light"] .log-item:hover { background: #f8fafc; }
+
+    .btn-icon-round {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 999px;
+      justify-content: center;
+      font-size: 1.08rem;
+    }
+
+    /* Quick Actions Bar */
+    .quick-actions-bar {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .qa-btn {
+      flex: 1;
+      min-width: 120px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .qa-btn:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .qa-btn-primary {
+      background: linear-gradient(135deg, var(--primary), #6366f1);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.25);
+    }
+    .qa-btn-primary:hover { filter: brightness(1.06); }
+
+    /* Interactive Donut Chart */
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .donut-svg-box {
+      position: relative;
+      width: 158px;
+      height: 158px;
+      flex-shrink: 0;
+    }
+    .donut-svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+    .donut-slice {
+      fill: none;
+      stroke-width: 22;
+      cursor: pointer;
+      transition: stroke-width 0.18s, opacity 0.18s;
+    }
+    .donut-slice:hover, .donut-slice.active { stroke-width: 26; }
+    .donut-slice.dimmed { opacity: 0.35; }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 16px;
+    }
+    .donut-center-lbl { font-size: 0.72rem; color: var(--muted); }
+    .donut-center-val { font-size: 1.05rem; font-weight: 900; color: var(--text); margin-top: 2px; }
+    .cat-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-left: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Upgraded Expense Row Avatar */
+    .log-item { transition: transform 0.14s, border-color 0.14s; }
+    .log-item:hover { border-color: rgba(56, 189, 248, 0.45); transform: translateY(-1px); }
+    .log-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+
+    /* Floating Action Button (FAB) */
+    .fab-btn {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      z-index: 900;
+      background: linear-gradient(135deg, var(--primary), #6366f1);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.35);
+      transition: transform 0.18s, box-shadow 0.18s;
+    }
+    .fab-btn:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 16px 32px rgba(99, 102, 241, 0.42); }
+
+    /* Quick Add / Edit Expense Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 980;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-dialog {
+      width: 100%;
+      max-width: 640px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      margin: auto;
+      animation: modalPop 0.18s ease-out;
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; }
+    .modal-close {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* Visual Category Pill Grid & Amount Presets */
+    .cat-pill-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .cat-pill {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: 0.14s;
+    }
+    .cat-pill:hover { border-color: var(--primary); }
+    .cat-pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .amount-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .preset-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .person-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .person-pill {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .person-pill.active {
+      background: rgba(167, 139, 250, 0.18);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
     @media (max-width: 640px) {
-      body { padding: 14px 10px 40px; }
+      body { padding: 14px 10px 104px; }
       .card { padding: 15px 14px; }
       .field { min-width: 100%; }
       .field-amount, .field-person, .field-narrow { max-width: none; }
@@ -761,7 +1050,39 @@
       .filter-group select { flex: 1; min-width: 140px; min-height: 44px; }
       .filter-group .search-input { min-width: 100%; min-height: 44px; }
       .btn-edit-ghost, .btn-danger-ghost { min-height: 44px; min-width: 44px; }
-      .nav-tab { min-width: calc(50% - 4px); padding: 9px 10px; font-size: 0.85rem; }
+      .quick-actions-bar { gap: 7px; }
+      .qa-btn { min-width: calc(50% - 4px); padding: 10px 8px; font-size: 0.83rem; }
+      .fab-btn { bottom: 78px; left: 14px; padding: 12px 16px; font-size: 0.9rem; }
+      /* Mobile App-Style Fixed Bottom Navigation */
+      .nav-tabs {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 880;
+        margin: 0;
+        border-radius: 18px 18px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+        background: rgba(19, 28, 46, 0.92);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.3);
+        flex-wrap: nowrap;
+        gap: 4px;
+      }
+      [data-theme="light"] .nav-tabs {
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+      }
+      .nav-tab {
+        min-width: 0;
+        flex-direction: column;
+        gap: 2px;
+        padding: 7px 4px;
+        font-size: 0.72rem;
+      }
     }
   </style>
 </head>
@@ -836,6 +1157,7 @@
         </div>
         <div class="header-actions">
           <select id="monthFilter" aria-label="סינון לפי חודש" style="width:auto; padding:8px 12px;"></select>
+          <button type="button" class="btn btn-secondary btn-icon-round" id="themeToggleBtn" title="החלף מצב בהיר / כהה" aria-label="החלף מצב בהיר או כהה">☀️</button>
           <button type="button" class="btn btn-secondary" id="exportCsvBtn">⬇️ ייצוא CSV</button>
           <button type="button" class="btn btn-danger-ghost" id="logoutBtn">התנתק</button>
         </div>
@@ -848,13 +1170,22 @@
         <button type="button" class="btn btn-secondary" id="retryLoadBtn">🔄 נסה שוב</button>
       </div>
 
-      <!-- Main Navigation Tabs -->
+      <!-- Main Navigation Tabs (Desktop top bar / Mobile bottom app bar) -->
       <nav class="nav-tabs" id="mainNavTabs" role="tablist" aria-label="ניווט ראשי">
-        <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-tab="overview">🏠 ראשי והוצאות</button>
-        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="budgets">🎯 תקציב וקבועות <span class="nav-badge hidden" id="pendingRecurBadge">0</span></button>
-        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="cashflow">💰 הכנסות ויעדים</button>
-        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="analytics">📊 מגמות, זוגיות וייבוא</button>
+        <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-tab="overview">🏠 ראשי</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="budgets">🎯 תקציב <span class="nav-badge hidden" id="pendingRecurBadge">0</span></button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="cashflow">💰 הכנסות</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="analytics">📊 מגמות</button>
       </nav>
+
+      <!-- Quick Actions Bar -->
+      <div class="quick-actions-bar" id="quickActionsBar" aria-label="פעולות מהירות">
+        <button type="button" class="qa-btn qa-btn-primary" id="qaAddExpense">➕ הוצאה חדשה</button>
+        <button type="button" class="qa-btn" id="qaAddIncome">💰 הוסף הכנסה</button>
+        <button type="button" class="qa-btn" id="qaSetBudget">🎯 הגדר תקציב</button>
+        <button type="button" class="qa-btn" id="qaOpenAi">✨ יועץ AI</button>
+        <button type="button" class="qa-btn" id="qaImportCsv">📥 ייבוא CSV</button>
+      </div>
 
       <!-- TAB 1: OVERVIEW & EXPENSES -->
       <div class="tab-panel" data-tab-panel="overview">
@@ -923,79 +1254,15 @@
 
           <section class="card">
             <h2>
-              <span>📈 התפלגות לפי קטגוריות</span>
-              <span class="hint-inline">לחץ על קטגוריה לסינון</span>
+              <span>🍩 התפלגות לפי קטגוריות</span>
+              <span class="hint-inline">לחץ על פלח או קטגוריה לסינון</span>
             </h2>
+            <div id="categoryDonutWrap" class="donut-wrap hidden"></div>
             <div id="categoryBars"></div>
           </section>
         </div>
 
-        <!-- Add / Edit Expense -->
-        <section class="card" id="expenseSection">
-          <h2 id="expenseFormTitle">➕ הוספת הוצאה חדשה</h2>
-          <div class="quick-chips hidden" id="quickChips" aria-label="הוספה מהירה"></div>
-          <form id="expenseForm" novalidate>
-            <div class="row" style="align-items:flex-end;">
-              <div class="field">
-                <label for="expDate">תאריך</label>
-                <input type="date" id="expDate" required />
-              </div>
-              <div class="field">
-                <label for="expCategory">קטגוריה <span id="autoCatHint" class="auto-cat-tag hidden">✨ זוהתה אוטומטית</span></label>
-                <select id="expCategory"></select>
-              </div>
-              <div class="field">
-                <label for="expVendor">בית עסק / תיאור</label>
-                <input type="text" id="expVendor" list="vendorSuggestions" autocomplete="off" placeholder="למשל: רמי לוי, קפה, דלק..." required />
-                <datalist id="vendorSuggestions"></datalist>
-              </div>
-              <div class="field field-amount">
-                <label for="expAmount">סכום (₪)</label>
-                <input type="number" id="expAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required />
-              </div>
-              <div class="field field-person">
-                <label for="expSpentBy">מי הוציא?</label>
-                <select id="expSpentBy">
-                  <option value="משותף">👥 משותף</option>
-                  <option value="אני">👤 אני</option>
-                  <option value="אשתי">👤 אשתי</option>
-                </select>
-              </div>
-              <div class="field field-narrow">
-                <label for="expPayment">אמצעי תשלום</label>
-                <select id="expPayment">
-                  <option value="אשראי">💳 אשראי</option>
-                  <option value="ביט">📱 ביט / פייבוקס</option>
-                  <option value="מזומן">💵 מזומן</option>
-                  <option value="הו&quot;ק">🔁 הוראת קבע</option>
-                  <option value="העברה">🏦 העברה</option>
-                </select>
-              </div>
-              <div class="field field-narrow" id="installmentsField">
-                <label for="expInstallments">תשלומים</label>
-                <select id="expInstallments">
-                  <option value="1">תשלום 1</option>
-                  <option value="2">2 תשלומים</option>
-                  <option value="3">3 תשלומים</option>
-                  <option value="4">4 תשלומים</option>
-                  <option value="6">6 תשלומים</option>
-                  <option value="10">10 תשלומים</option>
-                  <option value="12">12 תשלומים</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="expNotes">הערה (אופציונלי)</label>
-                <input type="text" id="expNotes" placeholder="פירוט קצר..." />
-              </div>
-              <div class="field-submit">
-                <button type="submit" class="btn" id="addExpenseBtn">שמור בענן</button>
-                <button type="button" class="btn btn-secondary hidden" id="cancelEditBtn">ביטול</button>
-              </div>
-            </div>
-          </form>
-        </section>
-
-        <!-- Expense History -->
+        <!-- Expense History (front and center!) -->
         <section class="card">
           <div class="card-head">
             <h2>📒 רשימת הוצאות (עם סימון חריגים וכפילויות)</h2>
@@ -1324,6 +1591,98 @@
         </section>
       </div>
       </main>
+
+      <!-- Floating Action Button (FAB) -->
+      <button type="button" class="fab-btn" id="fabAddExpense" aria-label="הוספת הוצאה חדשה">
+        <span>➕</span><span>הוצאה חדשה</span>
+      </button>
+
+      <!-- Quick Add / Edit Expense Modal -->
+      <div id="expenseModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="expenseFormTitle">
+        <section class="card modal-dialog" id="expenseSection">
+          <div class="modal-head">
+            <h2 id="expenseFormTitle">➕ הוספת הוצאה חדשה</h2>
+            <button type="button" class="modal-close" id="closeExpenseModalBtn" aria-label="סגור חלון">✖</button>
+          </div>
+          <div class="quick-chips hidden" id="quickChips" aria-label="הוספה מהירה"></div>
+          <form id="expenseForm" novalidate>
+            <div class="field">
+              <label>בחר קטגוריה <span id="autoCatHint" class="auto-cat-tag hidden">✨ זוהתה אוטומטית</span></label>
+              <div class="cat-pill-grid" id="expCategoryGrid" role="radiogroup" aria-label="בחירת קטגוריה"></div>
+              <select id="expCategory" class="hidden" aria-hidden="true"></select>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="expVendor">בית עסק / תיאור</label>
+                <input type="text" id="expVendor" list="vendorSuggestions" autocomplete="off" placeholder="למשל: רמי לוי, קפה, דלק..." required />
+                <datalist id="vendorSuggestions"></datalist>
+              </div>
+              <div class="field field-amount" style="max-width:190px;">
+                <label for="expAmount">סכום (₪)</label>
+                <input type="number" id="expAmount" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required />
+                <div class="amount-presets" id="amountPresets" aria-label="סכומים מהירים">
+                  <button type="button" class="preset-btn" data-preset="20">₪20</button>
+                  <button type="button" class="preset-btn" data-preset="50">₪50</button>
+                  <button type="button" class="preset-btn" data-preset="100">₪100</button>
+                  <button type="button" class="preset-btn" data-preset="250">₪250</button>
+                  <button type="button" class="preset-btn" data-preset="500">₪500</button>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label>מי הוציא?</label>
+                <div class="person-pills" id="expPersonPills" role="radiogroup" aria-label="מי הוציא">
+                  <button type="button" class="person-pill active" data-person-val="משותף">👥 משותף</button>
+                  <button type="button" class="person-pill" data-person-val="אני">👤 אני</button>
+                  <button type="button" class="person-pill" data-person-val="אשתי">👤 אשתי</button>
+                </div>
+                <select id="expSpentBy" class="hidden" aria-hidden="true">
+                  <option value="משותף">👥 משותף</option>
+                  <option value="אני">👤 אני</option>
+                  <option value="אשתי">👤 אשתי</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="expDate">תאריך</label>
+                <input type="date" id="expDate" required />
+              </div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="expPayment">אמצעי תשלום</label>
+                <select id="expPayment">
+                  <option value="אשראי">💳 אשראי</option>
+                  <option value="ביט">📱 ביט / פייבוקס</option>
+                  <option value="מזומן">💵 מזומן</option>
+                  <option value="הו&quot;ק">🔁 הוראת קבע</option>
+                  <option value="העברה">🏦 העברה</option>
+                </select>
+              </div>
+              <div class="field" id="installmentsField">
+                <label for="expInstallments">תשלומים</label>
+                <select id="expInstallments">
+                  <option value="1">תשלום 1</option>
+                  <option value="2">2 תשלומים</option>
+                  <option value="3">3 תשלומים</option>
+                  <option value="4">4 תשלומים</option>
+                  <option value="6">6 תשלומים</option>
+                  <option value="10">10 תשלומים</option>
+                  <option value="12">12 תשלומים</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="expNotes">הערה (אופציונלי)</label>
+              <input type="text" id="expNotes" placeholder="פירוט קצר..." />
+            </div>
+            <div class="field-submit" style="margin-top:8px; margin-bottom:0;">
+              <button type="submit" class="btn" id="addExpenseBtn" style="flex:1; justify-content:center; min-height:44px;">שמור בענן ☁️</button>
+              <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="min-height:44px;">ביטול</button>
+            </div>
+          </form>
+        </section>
+      </div>
     </div>
   </div>
 
@@ -1593,9 +1952,85 @@ END $$;`;
       return Array.from(map.values());
     }
 
+    const CATEGORY_PALETTE = [
+      "#38bdf8", "#a78bfa", "#34d399", "#fbbf24",
+      "#f472b6", "#fb7185", "#60a5fa", "#2dd4bf",
+      "#fb923c", "#c084fc", "#4ade80", "#818cf8"
+    ];
+
+    function getCategoryColor(name) {
+      const cats = getAllCategories();
+      const idx = cats.findIndex(c => c.name === name);
+      if (idx >= 0) return CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length];
+      let h = 0;
+      for (let i = 0; i < String(name || "").length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+      return CATEGORY_PALETTE[h % CATEGORY_PALETTE.length];
+    }
+
+    function applyTheme(theme) {
+      const t = theme === "light" ? "light" : "dark";
+      document.documentElement.dataset.theme = t;
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) {
+        btn.textContent = t === "light" ? "🌙" : "☀️";
+        btn.title = t === "light" ? "עבור למצב כהה" : "עבור למצב בהיר";
+      }
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", t === "light" ? "#f8fafc" : "#0b101b");
+      try { localStorage.setItem("expenses_theme", t); } catch (_e) {}
+    }
+
+    function initTheme() {
+      let saved = "dark";
+      try {
+        const raw = localStorage.getItem("expenses_theme");
+        if (raw === "light" || raw === "dark") saved = raw;
+      } catch (_e) {}
+      applyTheme(saved);
+    }
+
     function getCategoryIcon(name) {
       const found = getAllCategories().find(c => c.name === name);
       return found ? found.icon : "🏷️";
+    }
+
+    function syncExpenseCategoryPills() {
+      const active = document.getElementById("expCategory")?.value || "";
+      document.querySelectorAll("#expCategoryGrid .cat-pill").forEach(btn => {
+        const isAct = btn.dataset.catPill === active;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-checked", isAct ? "true" : "false");
+      });
+    }
+
+    function syncPersonPills() {
+      const active = document.getElementById("expSpentBy")?.value || "משותף";
+      document.querySelectorAll("#expPersonPills .person-pill").forEach(btn => {
+        const isAct = btn.dataset.personVal === active;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-checked", isAct ? "true" : "false");
+      });
+    }
+
+    function openExpenseModal(isEditMode = false) {
+      const overlay = document.getElementById("expenseModalOverlay");
+      if (!overlay) return;
+      if (!isEditMode && editingExpenseId !== null) {
+        resetExpenseForm();
+      }
+      overlay.classList.remove("hidden");
+      syncExpenseCategoryPills();
+      syncPersonPills();
+      setTimeout(() => {
+        const target = isEditMode ? document.getElementById("expVendor") : document.getElementById("expAmount");
+        if (target) target.focus();
+      }, 40);
+    }
+
+    function closeExpenseModal() {
+      const overlay = document.getElementById("expenseModalOverlay");
+      if (overlay) overlay.classList.add("hidden");
+      if (editingExpenseId !== null) resetExpenseForm();
     }
 
     function populateCategorySelects() {
@@ -1608,6 +2043,60 @@ END $$;`;
         el.innerHTML = html;
         if (prev && cats.some(c => c.name === prev)) el.value = prev;
       });
+      const grid = document.getElementById("expCategoryGrid");
+      if (grid) {
+        grid.innerHTML = cats.map(c => `
+          <button type="button" class="cat-pill" role="radio" data-cat-pill="${escapeHtml(c.name)}">
+            <span>${escapeHtml(c.icon)}</span>
+            <span>${escapeHtml(c.name)}</span>
+          </button>
+        `).join("");
+        syncExpenseCategoryPills();
+      }
+    }
+
+    function renderCategoryDonut(catArr, total, activeCat) {
+      const wrap = document.getElementById("categoryDonutWrap");
+      if (!wrap) return;
+      if (!catArr.length || total <= 0) {
+        wrap.classList.add("hidden");
+        wrap.textContent = "";
+        return;
+      }
+      const r = 60;
+      const circumference = 2 * Math.PI * r;
+      let offset = 0;
+      const slices = catArr.map(c => {
+        const frac = Math.max(0.008, c.sum / total);
+        const dash = Math.max(2, frac * circumference - 2);
+        const color = getCategoryColor(c.name);
+        const isSel = activeCat === c.name;
+        const isDim = activeCat !== "ALL" && !isSel;
+        const el = `<circle class="donut-slice ${isSel ? "active" : ""} ${isDim ? "dimmed" : ""}" cx="79" cy="79" r="${r}" stroke="${color}" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" data-cat-drill="${escapeHtml(c.name)}"><title>${escapeHtml(c.name)}: ${escapeHtml(fmt(c.sum))} (${c.pct.toFixed(1)}%)</title></circle>`;
+        offset += frac * circumference;
+        return el;
+      }).join("");
+
+      const activeItem = activeCat !== "ALL" ? catArr.find(c => c.name === activeCat) : null;
+      const centerLabel = activeItem ? escapeHtml(activeItem.name) : "סה״כ בחודש";
+      const centerRaw = activeItem ? activeItem.sum : total;
+      const centerVal = centerRaw >= 100000
+        ? `₪${Math.round(centerRaw).toLocaleString("he-IL")}`
+        : fmt(centerRaw);
+      const centerSize = centerVal.length >= 10 ? "0.84rem" : centerVal.length >= 8 ? "0.94rem" : "1.05rem";
+
+      wrap.innerHTML = `
+        <div class="donut-svg-box">
+          <svg class="donut-svg" viewBox="0 0 158 158" role="img" aria-label="תרשים עוגה לפי קטגוריות">
+            ${slices}
+          </svg>
+          <div class="donut-center">
+            <span class="donut-center-lbl">${centerLabel}</span>
+            <span class="donut-center-val" style="font-size:${centerSize};">${centerVal}</span>
+          </div>
+        </div>
+      `;
+      wrap.classList.remove("hidden");
     }
 
     function getExpensePayment(exp) {
@@ -2268,22 +2757,26 @@ END $$;`;
         .map(i => `<div class="insight-item ${i.cls}">${i.text}</div>`)
         .join("");
 
-      // Category bars (clickable drill-down + budget indicator if set)
+      // Category donut & bars (clickable drill-down + budget indicator if set)
       const activeCat = catFilterEl.value;
+      renderCategoryDonut(catArr, total, activeCat);
       const barsEl = document.getElementById("categoryBars");
       if (!catArr.length) {
         barsEl.innerHTML = `<div class="empty">אין עדיין הוצאות להצגה.</div>`;
       } else {
         barsEl.innerHTML = catArr.map(c => {
           const isSelected = activeCat === c.name;
+          const catColor = getCategoryColor(c.name);
           const catLimit = selectedMonth !== "ALL" ? (Number(appState.categoryBudgets?.[c.name]) || 0) : 0;
           let barWidth = Math.max(3, c.pct);
           let fillCls = "bar-fill";
+          let fillStyle = `width:${barWidth}%; background:${catColor};`;
           let budgetSub = "";
           if (catLimit > 0) {
             const usedPct = (c.sum / catLimit) * 100;
             barWidth = Math.min(100, Math.max(3, usedPct));
             fillCls = `budget-fill ${usedPct >= 100 ? "over" : usedPct >= 80 ? "warn" : ""}`;
+            fillStyle = `width:${barWidth}%;`;
             const diff = catLimit - c.sum;
             budgetSub = `<div class="cat-budget-sub"><span>תקציב: ${fmt(catLimit)} (${usedPct.toFixed(0)}%)</span><span class="${diff < 0 ? "text-over" : usedPct >= 80 ? "text-warn" : "text-ok"}">${diff >= 0 ? `נותרו ${fmt(diff)}` : `חריגה ${fmt(Math.abs(diff))}`}</span></div>`;
           }
@@ -2291,10 +2784,10 @@ END $$;`;
             <div class="cat-row">
               <button type="button" class="cat-row-btn ${isSelected ? "active" : ""}" data-cat-drill="${escapeHtml(c.name)}" aria-pressed="${isSelected ? "true" : "false"}">
                 <div class="cat-head">
-                  <span>${escapeHtml(getCategoryIcon(c.name))} <strong>${escapeHtml(c.name)}</strong> (${c.count})</span>
+                  <span style="display:inline-flex; align-items:center;"><span class="cat-dot" style="background:${catColor};"></span>${escapeHtml(getCategoryIcon(c.name))} <strong>${escapeHtml(c.name)}</strong>&nbsp;(${c.count})</span>
                   <span><strong>${fmt(c.sum)}</strong> · ${c.pct.toFixed(1)}%</span>
                 </div>
-                <div class="bar-track"><div class="${fillCls}" style="width:${barWidth}%"></div></div>
+                <div class="bar-track"><div class="${fillCls}" style="${fillStyle}"></div></div>
                 ${budgetSub}
               </button>
             </div>
@@ -2358,12 +2851,14 @@ END $$;`;
           const isOutlier = outlierIds.has(e.id);
           const who = e.spent_by || "משותף";
           const pay = getExpensePayment(e);
+          const catColor = getCategoryColor(e.category);
           return `
             <div class="log-item ${isOutlier ? "outlier" : ""}">
+              <div class="log-avatar" style="background:${catColor}22; border-color:${catColor}55;" aria-hidden="true">${escapeHtml(getCategoryIcon(e.category))}</div>
               <div class="log-main">
                 <div class="log-title">
                   <span>${escapeHtml(e.vendor)}</span>
-                  <span class="badge badge-cat">${escapeHtml(getCategoryIcon(e.category))} ${escapeHtml(e.category)}</span>
+                  <span class="badge badge-cat">${escapeHtml(e.category)}</span>
                   <span class="badge badge-person">👤 ${escapeHtml(who)}</span>
                   ${pay ? `<span class="badge badge-pay">💳 ${escapeHtml(pay)}</span>` : ""}
                   ${isOutlier ? `<span class="badge badge-outlier">🚨 חריג גבוה</span>` : ""}
@@ -2840,14 +3335,15 @@ END $$;`;
       editingExpenseId = null;
       document.getElementById("expenseSection").classList.remove("editing");
       document.getElementById("expenseFormTitle").textContent = "➕ הוספת הוצאה חדשה";
-      document.getElementById("addExpenseBtn").textContent = "שמור בענן";
-      document.getElementById("cancelEditBtn").classList.add("hidden");
+      document.getElementById("addExpenseBtn").textContent = "שמור בענן ☁️";
       document.getElementById("installmentsField").classList.remove("hidden");
       document.getElementById("expInstallments").value = "1";
       document.getElementById("expDate").value = getLocalDateStr();
       document.getElementById("expVendor").value = "";
       document.getElementById("expAmount").value = "";
       document.getElementById("expNotes").value = "";
+      syncExpenseCategoryPills();
+      syncPersonPills();
     }
 
     function startEditExpense(id) {
@@ -2877,10 +3373,8 @@ END $$;`;
       const section = document.getElementById("expenseSection");
       section.classList.add("editing");
       document.getElementById("expenseFormTitle").textContent = "✏️ עריכת הוצאה";
-      document.getElementById("addExpenseBtn").textContent = "עדכן הוצאה";
-      document.getElementById("cancelEditBtn").classList.remove("hidden");
-      section.scrollIntoView({ behavior: "smooth", block: "center" });
-      document.getElementById("expVendor").focus();
+      document.getElementById("addExpenseBtn").textContent = "עדכן הוצאה ✅";
+      openExpenseModal(true);
     }
 
     async function deleteExpense(id, btn) {
@@ -2924,7 +3418,16 @@ END $$;`;
       deleteExpense(delBtn.dataset.deleteId, delBtn);
     });
 
-    document.getElementById("cancelEditBtn").addEventListener("click", resetExpenseForm);
+    document.getElementById("cancelEditBtn").addEventListener("click", closeExpenseModal);
+    document.getElementById("closeExpenseModalBtn").addEventListener("click", closeExpenseModal);
+    document.getElementById("expenseModalOverlay").addEventListener("click", (ev) => {
+      if (ev.target.id === "expenseModalOverlay") closeExpenseModal();
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && !document.getElementById("expenseModalOverlay").classList.contains("hidden")) {
+        closeExpenseModal();
+      }
+    });
     document.getElementById("retryLoadBtn").addEventListener("click", loadExpenses);
 
     document.getElementById("expenseForm").addEventListener("submit", async (ev) => {
@@ -3004,6 +3507,7 @@ END $$;`;
           document.getElementById("expInstallments").value = "1";
           showToast(installments > 1 ? `נשמרו ${installments} תשלומים בענן! ☁️✅` : "נשמר בענן! ☁️✅", "success");
         }
+        closeExpenseModal();
         await loadExpenses();
       } catch (err) {
         console.error("saveExpense error:", err);
@@ -3011,7 +3515,7 @@ END $$;`;
       } finally {
         btn.disabled = false;
         cancelBtn.disabled = false;
-        btn.textContent = editingExpenseId !== null ? "עדכן הוצאה" : "שמור בענן";
+        btn.textContent = editingExpenseId !== null ? "עדכן הוצאה ✅" : "שמור בענן ☁️";
       }
     });
 
@@ -3057,17 +3561,71 @@ END $$;`;
       exportExpensesToCsv(lastVisibleExpenses, m);
     });
 
-    // Category bar click drill-down
-    document.getElementById("categoryBars").addEventListener("click", (ev) => {
-      const btn = ev.target.closest("button[data-cat-drill]");
-      if (!btn) return;
-      const cat = btn.dataset.catDrill;
+    // Category bar & donut slice click drill-down
+    function handleCategoryDrillClick(ev) {
+      const target = ev.target.closest("[data-cat-drill]");
+      if (!target) return;
+      const cat = target.dataset.catDrill;
       const catSel = document.getElementById("catFilter");
       catSel.value = catSel.value === cat ? "ALL" : cat;
       render();
       if (catSel.value !== "ALL") {
         document.getElementById("expenseLog").scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
+    }
+    document.getElementById("categoryBars").addEventListener("click", handleCategoryDrillClick);
+    document.getElementById("categoryDonutWrap").addEventListener("click", handleCategoryDrillClick);
+
+    // Theme toggle, FAB & Quick Actions Bar
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const current = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+      applyTheme(current === "light" ? "dark" : "light");
+    });
+
+    document.getElementById("fabAddExpense").addEventListener("click", () => openExpenseModal(false));
+    document.getElementById("qaAddExpense").addEventListener("click", () => openExpenseModal(false));
+    document.getElementById("qaAddIncome").addEventListener("click", () => {
+      switchTab("cashflow");
+      setTimeout(() => document.getElementById("incSource")?.focus(), 40);
+    });
+    document.getElementById("qaSetBudget").addEventListener("click", () => {
+      switchTab("budgets");
+      setTimeout(() => document.getElementById("overallBudgetInput")?.focus(), 40);
+    });
+    document.getElementById("qaOpenAi").addEventListener("click", () => {
+      switchTab("overview");
+      const panel = document.getElementById("aiPanel");
+      const btn = document.getElementById("toggleAiPanelBtn");
+      panel.classList.remove("hidden");
+      btn.setAttribute("aria-expanded", "true");
+      panel.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => document.getElementById("aiQuestionInput")?.focus(), 180);
+    });
+    document.getElementById("qaImportCsv").addEventListener("click", () => {
+      switchTab("analytics");
+      setTimeout(() => document.getElementById("csvImportCard")?.scrollIntoView({ behavior: "smooth", block: "center" }), 40);
+    });
+
+    // Visual Category Pills, Person Pills & Quick Amount Presets inside Modal
+    document.getElementById("expCategoryGrid").addEventListener("click", (ev) => {
+      const pill = ev.target.closest("button[data-cat-pill]");
+      if (!pill) return;
+      document.getElementById("expCategory").value = pill.dataset.catPill;
+      syncExpenseCategoryPills();
+    });
+
+    document.getElementById("expPersonPills").addEventListener("click", (ev) => {
+      const pill = ev.target.closest("button[data-person-val]");
+      if (!pill) return;
+      document.getElementById("expSpentBy").value = pill.dataset.personVal;
+      syncPersonPills();
+    });
+
+    document.getElementById("amountPresets").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-preset]");
+      if (!btn) return;
+      document.getElementById("expAmount").value = btn.dataset.preset;
+      document.getElementById("expAmount").focus();
     });
 
     // Multi-month trend controls
@@ -3116,6 +3674,7 @@ END $$;`;
       const catSel = document.getElementById("expCategory");
       if ([...catSel.options].some(o => o.value === matchedCat) && catSel.value !== matchedCat) {
         catSel.value = matchedCat;
+        syncExpenseCategoryPills();
         const hint = document.getElementById("autoCatHint");
         hint.classList.remove("hidden");
         clearTimeout(autoCatHintTimer);
@@ -3131,10 +3690,12 @@ END $$;`;
       const catSel = document.getElementById("expCategory");
       if (chip.dataset.quickCat && [...catSel.options].some(o => o.value === chip.dataset.quickCat)) {
         catSel.value = chip.dataset.quickCat;
+        syncExpenseCategoryPills();
       }
       const personSel = document.getElementById("expSpentBy");
       if (chip.dataset.quickPerson && [...personSel.options].some(o => o.value === chip.dataset.quickPerson)) {
         personSel.value = chip.dataset.quickPerson;
+        syncPersonPills();
       }
       document.getElementById("expAmount").focus();
     });
@@ -3891,7 +4452,13 @@ END $$;`;
       if (!sb || !currentUser) {
         throw new Error("יש להתחבר לחשבון לפני הפעלת ניתוח AI.");
       }
-      const { data, error } = await sb.functions.invoke(GEMINI_EDGE_FUNCTION, { body: payload });
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("השרת התעכב מעל 28 שניות. נסה שוב בעוד רגע.")), 28_000)
+      );
+      const { data, error } = await Promise.race([
+        sb.functions.invoke(GEMINI_EDGE_FUNCTION, { body: payload }),
+        timeoutPromise
+      ]);
       if (error) {
         let serverMsg = "";
         try {
@@ -4062,6 +4629,9 @@ END $$;`;
       document.getElementById("aiResultBox").textContent = "";
       document.getElementById("aiPanel").classList.add("hidden");
       document.getElementById("toggleAiPanelBtn").setAttribute("aria-expanded", "false");
+      document.getElementById("expenseModalOverlay").classList.add("hidden");
+      document.getElementById("categoryDonutWrap").classList.add("hidden");
+      document.getElementById("categoryDonutWrap").textContent = "";
       document.getElementById("categoryBars").textContent = "";
       document.getElementById("trendBars").textContent = "";
       document.getElementById("trendFooter").textContent = "";
@@ -4122,6 +4692,7 @@ END $$;`;
     });
 
     async function init() {
+      initTheme();
       const loadingEl = document.getElementById("loadingScreen");
       document.getElementById("expDate").value = getLocalDateStr();
       populateCategorySelects();
